@@ -35,6 +35,9 @@ jobs:
       - name: Install Vercel CLI
         run: npm install --global vercel@65.10.0
 
+      - name: Test coordinate and observation metadata handling
+        run: node --test frontend/coordinates.test.js frontend/tests/*.test.js
+
       - name: Validate Vercel secrets
         shell: bash
         run: |
@@ -59,7 +62,7 @@ jobs:
           fi
 
       - name: Build Project Artifacts
-        run: vercel build --prod --token="$VERCEL_TOKEN"
+        run: node scripts/build-vercel.mjs
 
       - name: Deploy Project Artifacts to Vercel
         run: vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN" --no-wait

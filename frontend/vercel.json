@@ -3,5 +3,9 @@
   "framework": null,
   "buildCommand": "",
   "installCommand": "",
-  "outputDirectory": "frontend"
+  "outputDirectory": ".",
+  "functions": {
+    "api/observations.js": { "maxDuration": 120 },
+    "api/observation-quality.js": { "maxDuration": 30 }
+  }
 }

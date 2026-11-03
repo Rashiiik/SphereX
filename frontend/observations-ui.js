@@ -1,0 +1,152 @@
+import { preferredProducts } from './observation-products.js';
+const $ = id => document.getElementById(id);
+const make = (tag, text, className) => { const element = document.createElement(tag); if (text !== undefined) element.textContent = text; if (className) element.className = className; return element; };
+const formatNumber = (value, digits = 3) => Number.isFinite(value) ? value.toFixed(digits).replace(/0+$/, '').replace(/\.$/, '') : 'Not reported';
+const formatTime = value => value ? value.replace('T', ' ').replace(/\.\d+Z$/, ' UTC') : 'Not reported';
+const pageSize = 25;
+let position = { raDeg: 269.4521, decDeg: 4.6934, frame: 'icrs' };
+let targetName = 'Barnard’s Star', result = null, page = 0, controller, requestNumber = 0;
+let submittedParams;
+const qualityCache = new Map();
+
+function updateTarget() { $('search-target').textContent = `${targetName} · ${position.raDeg.toFixed(6)}°, ${position.decDeg >= 0 ? '+' : ''}${position.decDeg.toFixed(6)}° · ICRS`; }
+window.addEventListener('sky:target-selected', event => {
+  position = { ...event.detail }; targetName = $('object-name').textContent;
+  updateTarget(); search();
+});
+function setBusy(busy) {
+  $('observations').setAttribute('aria-busy', String(busy));
+  $('find-observations').textContent = busy ? 'Searching IRSA…' : 'Find observations ↗';
+  $('find-observations').disabled = busy; $('cancel-search').hidden = !busy;
+}
+async function search() {
+  controller?.abort(); const current = ++requestNumber; controller = new AbortController(); const activeController = controller;
+  result = null; page = 0; $('observation-results').hidden = true; $('search-error').hidden = true;
+  const startDate = $('search-start').value, endDate = $('search-end').value;
+  if (startDate && endDate && startDate > endDate) { setBusy(false); $('search-error').textContent = 'Through date must be on or after the from date.'; $('search-error').hidden = false; return; }
+  const params = new URLSearchParams({ raDeg: position.raDeg, decDeg: position.decDeg, detector: $('search-detector').value, release: $('search-release').value, startDate, endDate });
+  submittedParams = params;
+  setBusy(true); $('search-status').textContent = `Searching IRSA for ${targetName}. Archive queries can take up to 90 seconds.`;
+  const timeout = setTimeout(() => activeController.abort('timeout'), 100000);
+  try {
+    const response = await fetch('/api/observations?' + params, { signal: activeController.signal });
+    const contentType = response.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) throw new Error('The observation API is not available. Start the supplied Node server locally, or deploy the API functions with the frontend.');
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'The archive search failed. Please retry.');
+    if (!Array.isArray(data.observations)) throw new Error('The observation service returned an invalid response. Please retry.');
+    if (current !== requestNumber) return;
+    result = data;
+    if (!data.count) { $('search-status').textContent = 'No observations cover this position with the selected filters. Try another date range, release, or detector.'; return; }
+    $('search-status').textContent = `Found ${data.count} detector images covering ${targetName}.`;
+    renderResults();
+  } catch (error) {
+    if (current !== requestNumber) return;
+    if (activeController.signal.aborted && activeController.signal.reason !== 'timeout') { $('search-status').textContent = 'Search cancelled. You can search again.'; return; }
+    $('search-status').textContent = 'Search did not complete.';
+    $('search-error').textContent = activeController.signal.reason === 'timeout' ? 'The archive search timed out. Try a shorter date range or one detector.' : error.message;
+    $('search-error').hidden = false;
+  } finally { clearTimeout(timeout); if (current === requestNumber) setBusy(false); }
+}
+$('observation-search-form').addEventListener('submit', event => { event.preventDefault(); search(); });
+$('cancel-search').addEventListener('click', () => controller?.abort());
+$('result-sort').addEventListener('change', () => { page = 0; renderRows(); });
+$('results-previous').addEventListener('click', () => { page--; renderRows(); });
+$('results-next').addEventListener('click', () => { page++; renderRows(); });
+function renderResults() {
+  $('observation-results').hidden = false;
+  $('results-summary').textContent = `${result.count.toLocaleString()} detector images loaded · ${new Set(result.observations.map(o => o.observationId)).size.toLocaleString()} pointings${result.nextCursor ? ' · more available' : ''}`;
+  $('load-more-observations').hidden = !result.nextCursor; $('load-more-observations').disabled = false; $('load-more-observations').textContent = 'Load more observations ↓';
+  $('results-provenance').textContent = `Source: ${result.source.name} · Retrieved ${formatTime(result.source.retrievedAt)}${result.cached ? ' · Cached (up to 5 minutes)' : ''} · ${result.duplicatesRemoved} duplicate / older products removed.`;
+  $('detector-summary').replaceChildren();
+  for (let detector = 1; detector <= 6; detector++) {
+    const count = result.observations.filter(o => o.detector === detector).length;
+    $('detector-summary').append(make('span', `D${detector} · ${count}`, count ? 'detector-count' : 'detector-count empty-count'));
+  }
+  $('results-warnings').replaceChildren();
+  for (const warning of result.warnings || []) $('results-warnings').append(make('p', warning));
+  renderRows();
+}
+$('load-more-observations').addEventListener('click', async () => {
+  if (!result?.nextCursor) return;
+  const current = requestNumber, previous = result;
+  const params = new URLSearchParams(submittedParams); params.set('cursor', previous.nextCursor);
+  controller?.abort(); controller = new AbortController(); const activeController = controller;
+  const button = $('load-more-observations'); button.disabled = true; button.textContent = 'Loading more…';
+  $('search-error').hidden = true; $('cancel-search').hidden = false;
+  $('search-status').textContent = 'Loading the next batch of archive products…';
+  const timer = setTimeout(() => activeController.abort('timeout'), 100000);
+  try {
+    const response = await fetch('/api/observations?' + params, { signal: activeController.signal });
+    const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Could not load more observations.');
+    if (current !== requestNumber) return;
+    const observations = preferredProducts([...previous.observations, ...data.observations]);
+    result = { ...data, observations, count: observations.length, matchedProducts: previous.matchedProducts + data.matchedProducts, duplicatesRemoved: previous.matchedProducts + data.matchedProducts - observations.length };
+    renderResults(); $('search-status').textContent = `${result.count.toLocaleString()} detector images loaded${result.nextCursor ? '. More observations are available.' : '. All matching archive products have been loaded.'}`;
+  } catch (error) {
+    if (current !== requestNumber) return;
+    $('search-status').textContent = 'Existing observations are retained.';
+    if (!activeController.signal.aborted || activeController.signal.reason === 'timeout') { $('search-error').textContent = error.message; $('search-error').hidden = false; }
+  } finally { clearTimeout(timer); if (current === requestNumber) { button.disabled = false; button.textContent = 'Load more observations ↓'; $('cancel-search').hidden = true; } }
+});
+function field(list, name, value) { const group = make('div'); group.append(make('dt', name), make('dd', value === null || value === undefined || value === '' ? 'Not reported' : String(value))); list.append(group); }
+function renderRows() {
+  if (!result) return;
+  const sorted = $('result-sort').value === 'newest' ? [...result.observations].reverse() : result.observations;
+  const pages = Math.ceil(sorted.length / pageSize); page = Math.max(0, Math.min(page, pages - 1));
+  $('observation-rows').replaceChildren();
+  for (const observation of sorted.slice(page * pageSize, (page + 1) * pageSize)) {
+    const row = make('tr');
+    row.append(make('td', formatTime(observation.observedStartUtc), 'observation-date'), make('td', `D${observation.detector}`), make('td', `${formatNumber(observation.wavelengthMinUm, 4)}–${formatNumber(observation.wavelengthMaxUm, 4)}`));
+    const qualityCell = make('td'); qualityCell.append(make('span', observation.quality.archiveFlag || 'Not reported', 'quality-badge')); row.append(qualityCell);
+    const versionCell = make('td'); versionCell.append(make('strong', observation.release || observation.collection), make('small', observation.processingVersion || 'Version not reported')); row.append(versionCell);
+    const detailCell = make('td'), toggle = make('button', 'Details +', 'text-button'); toggle.type = 'button'; toggle.setAttribute('aria-expanded', 'false'); toggle.setAttribute('aria-label', `Details for ${observation.observationId} detector ${observation.detector}`);
+    detailCell.append(toggle); row.append(detailCell);
+    const detailRow = make('tr', undefined, 'observation-detail-row'); detailRow.hidden = true;
+    const content = make('td'); content.colSpan = 6;
+    const details = make('div', undefined, 'observation-detail'), list = make('dl', undefined, 'metadata-list');
+    field(list, 'Observation ID', observation.observationId); field(list, 'Product ID', observation.productId);
+    field(list, 'Collection', observation.collection); field(list, 'Exposure', observation.exposureSeconds === null ? null : `${formatNumber(observation.exposureSeconds)} seconds`);
+    field(list, 'Observation end (UTC)', formatTime(observation.observedEndUtc)); field(list, 'Processing version', observation.processingVersion);
+    field(list, 'Pipeline version', observation.pipelineVersion); field(list, 'Product release date (archive value)', observation.releasedAt);
+    field(list, 'Processed at (archive value)', observation.processedAt); field(list, 'Metadata modified (archive value)', observation.metadataModifiedAt);
+    field(list, 'Calibration level', observation.quality.calibrationLevel); field(list, 'File size', observation.sizeBytes === null ? null : `${formatNumber(observation.sizeBytes / 1e6, 1)} MB`);
+    details.append(list, make('p', observation.quality.description, 'quality-description'));
+    const actions = make('div', undefined, 'metadata-actions'), inspection = make('div', undefined, 'quality-inspection'); inspection.setAttribute('role', 'status');
+    if (observation.accessUrl) {
+      const link = make('a', 'Open FITS product ↗', 'reset-settings'); link.href = observation.accessUrl; link.target = '_blank'; link.rel = 'noopener noreferrer'; actions.append(link);
+      const inspect = make('button', 'Inspect quality header', 'reset-settings'); inspect.type = 'button';
+      inspect.addEventListener('click', () => inspectQuality(observation, inspection, inspect)); actions.append(inspect);
+    }
+    details.append(actions, inspection); content.append(details); detailRow.append(content);
+    const id = `observation-detail-${page}-${$('observation-rows').children.length}`; detailRow.id = id; toggle.setAttribute('aria-controls', id);
+    toggle.addEventListener('click', () => { detailRow.hidden = !detailRow.hidden; toggle.setAttribute('aria-expanded', String(!detailRow.hidden)); toggle.textContent = detailRow.hidden ? 'Details +' : 'Close −'; });
+    $('observation-rows').append(row, detailRow);
+  }
+  $('results-page').textContent = `Page ${page + 1} of ${pages}`; $('results-previous').disabled = page === 0; $('results-next').disabled = page >= pages - 1;
+}
+async function inspectQuality(observation, container, button) {
+  button.disabled = true; container.replaceChildren(make('p', 'Reading the FITS header only. No image is being loaded…'));
+  try {
+    let data = qualityCache.get(observation.accessUrl);
+    if (!data) { const response = await fetch('/api/observation-quality?' + new URLSearchParams({ url: observation.accessUrl })); data = await response.json(); if (!response.ok) throw new Error(data.error || 'Quality inspection failed.'); qualityCache.set(observation.accessUrl, data); }
+    container.replaceChildren(make('h4', 'FITS quality information'));
+    if (data.fineAstrometry) container.append(make('p', `${data.fineAstrometry.keyword} = ${data.fineAstrometry.value} · ${data.fineAstrometry.comment || 'No header description provided'}`));
+    else container.append(make('p', 'Fine-astrometry quality flag is not reported in this header.'));
+    const list = make('dl', undefined, 'metadata-list quality-counts');
+    for (const item of data.flaggedPixelCounts) field(list, item.description || item.keyword, item.count.toLocaleString());
+    if (data.flaggedPixelCounts.length) container.append(list);
+    else container.append(make('p', 'No image-wide flagged-pixel counts were reported.'));
+    container.append(make('p', data.note), make('p', `${data.bytesRead.toLocaleString()} header bytes read · ${data.source}`));
+  } catch (error) { container.replaceChildren(make('p', error.message, 'search-error')); }
+  finally { button.disabled = false; }
+}
+$('export-observations').addEventListener('click', () => {
+  if (!result) return;
+  const headers = ['observationId', 'detector', 'observedStartUtc', 'observedEndUtc', 'exposureSeconds', 'wavelengthMinUm', 'wavelengthMaxUm', 'collection', 'processingVersion', 'pipelineVersion', 'archiveQualityFlag', 'calibrationLevel', 'pixelAssessment', 'accessUrl'];
+  const cell = value => '"' + String(value ?? '').replaceAll('"', '""') + '"';
+  const lines = [headers.join(','), ...result.observations.map(o => headers.map(h => cell(h === 'archiveQualityFlag' ? o.quality.archiveFlag : h === 'calibrationLevel' ? o.quality.calibrationLevel : h === 'pixelAssessment' ? o.quality.pixelAssessment : o[h])).join(','))];
+  const url = URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+  const link = make('a'); link.href = url; link.download = 'spherex-observations.csv'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+updateTarget();
