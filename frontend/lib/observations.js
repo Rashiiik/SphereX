@@ -27,7 +27,7 @@ export function validateSearch(params) {
   const detector = params.get('detector') && params.get('detector') !== 'all' ? numeric(params.get('detector'), 'detector', 1, 6) : null;
   if (detector !== null && !Number.isInteger(detector)) throw new SearchError('Detector must be D1 through D6.', 400);
   const release = params.get('release') || 'all';
-  if (!['all', 'qr2', 'qr3'].includes(release)) throw new SearchError('Release must be all, qr2, or qr3.', 400);
+  if (release !== 'all' && !/^qr[1-9]\d*$/.test(release)) throw new SearchError('Release must be all or a public QR release, such as qr3.', 400);
   const startDate = params.get('startDate') || '', endDate = params.get('endDate') || '';
   const startMjd = dateBound(startDate, 'Start date', false), endMjd = dateBound(endDate, 'End date', true);
   if (startMjd !== null && endMjd !== null && startMjd >= endMjd) throw new SearchError('End date must be on or after the start date.', 400);
@@ -41,8 +41,9 @@ export function validateSearch(params) {
   return { raDeg, decDeg, frame: 'icrs', detector, release, startDate, endDate, startMjd, endMjd, afterUri };
 }
 
-export function buildQuery(search) {
-  const collections = COLLECTIONS.filter(c => search.release === 'all' || c.startsWith('spherex_' + search.release));
+export function buildQuery(search, { collections: available = COLLECTIONS } = {}) {
+  const collections = available.filter(c => search.release === 'all' || c === 'spherex_' + search.release || c === 'spherex_' + search.release + '_deep');
+  if (!collections.length || collections.some(c => !/^spherex_qr\d+(_deep)?$/.test(c))) throw new SearchError('The selected archive release is not available.', 400);
   const conditions = [
     `ob.collection IN (${collections.map(c => `'${c}'`).join(',')})`,
     "a.producttype='science'",
@@ -164,7 +165,7 @@ export async function queryArchive(query, { fetchImpl = fetch, timeoutMs = 90000
   } finally { clearTimeout(timer); }
 }
 
-export function createSearchService({ fetchImpl = fetch, now = () => Date.now(), timeoutMs = 90000 } = {}) {
+export function createSearchService({ fetchImpl = fetch, now = () => Date.now(), timeoutMs = 90000, collections = COLLECTIONS } = {}) {
   const cache = new Map(), pending = new Map();
   return async function searchObservations(params) {
     const search = validateSearch(params), key = JSON.stringify(search);
@@ -172,11 +173,11 @@ export function createSearchService({ fetchImpl = fetch, now = () => Date.now(),
     if (cached && cached.expires > now()) return { ...cached.result, cached: true };
     if (pending.has(key)) return pending.get(key);
     const request = (async () => {
-      const rows = await queryArchive(buildQuery(search), { fetchImpl, timeoutMs });
+      const rows = await queryArchive(buildQuery(search, { collections }), { fetchImpl, timeoutMs });
       const truncated = rows.length > MAX_RESULTS;
       const observations = deduplicate(rows.slice(0, MAX_RESULTS));
       const result = {
-        query: search, source: { name: 'NASA/IPAC IRSA', service: TAP_URL, collections: COLLECTIONS.filter(c => search.release === 'all' || c.startsWith('spherex_' + search.release)), retrievedAt: new Date(now()).toISOString() },
+        query: search, source: { name: 'NASA/IPAC IRSA', service: TAP_URL, kind: 'live', collections: collections.filter(c => search.release === 'all' || c === 'spherex_' + search.release || c === 'spherex_' + search.release + '_deep'), retrievedAt: new Date(now()).toISOString() },
         observations, count: observations.length, matchedProducts: Math.min(rows.length, MAX_RESULTS),
         duplicatesRemoved: Math.min(rows.length, MAX_RESULTS) - observations.length, truncated, cached: false,
         nextCursor: truncated ? Buffer.from(rows[MAX_RESULTS - 1].uri).toString('base64url') : null,

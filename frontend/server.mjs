@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import observationsHandler from './api/observations.js';
 import qualityHandler from './api/observation-quality.js';
+import indexStatusHandler from './api/index-status.js';
 const root = fileURLToPath(new URL('.', import.meta.url));
 const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml' };
 export function createAppServer() { return createServer(async (req, res) => {
@@ -11,6 +12,7 @@ export function createAppServer() { return createServer(async (req, res) => {
     const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
     if (pathname === '/api/observations') { await observationsHandler(req, res); return; }
     if (pathname === '/api/observation-quality') { await qualityHandler(req, res); return; }
+    if (pathname === '/api/index-status') { await indexStatusHandler(req, res); return; }
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }).end(); return; }
     const file = path.resolve(root, '.' + (pathname === '/' ? '/index.html' : pathname));
     const relative = path.relative(root, file).replaceAll('\\', '/');

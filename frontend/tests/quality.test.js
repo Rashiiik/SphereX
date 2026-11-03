@@ -17,14 +17,15 @@ test('missing FITS headers and non-FITS responses are failures', () => {
   assert.throws(() => parseFitsQuality(fixture.slice(0, 200)));
 });
 test('quality service uses bounded S3 range requests and caches only successes', async () => {
-  let calls = 0;
-  const service = createQualityService({ fetchImpl: async (requestedUrl, options) => {
+  let calls = 0, clock = 1000;
+  const service = createQualityService({ now: () => clock, fetchImpl: async (requestedUrl, options) => {
     calls++; assert.match(requestedUrl, /^https:\/\/nasa-irsa-spherex.s3.amazonaws.com\/qr2\/level2\//);
     assert.equal(options.headers.Range, 'bytes=0-65535'); return new Response(fixture, { status: 206 });
   } });
   const result = await service(url); assert.equal(result.bytesRead, fixture.length);
   await service(url); assert.equal(calls, 1);
   await assert.rejects(service('https://evil.example/image.fits'), { status: 400 }); assert.equal(calls, 1);
+  clock += 300001; await service(url); assert.equal(calls, 2);
 });
 test('full image responses and oversized ranges are rejected', async () => {
   await assert.rejects(createQualityService({ fetchImpl: async () => new Response(fixture) })(url), /No full image/);

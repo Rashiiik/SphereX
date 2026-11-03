@@ -22,6 +22,7 @@ function setBusy(busy) {
 async function search() {
   controller?.abort(); const current = ++requestNumber; controller = new AbortController(); const activeController = controller;
   result = null; page = 0; $('observation-results').hidden = true; $('search-error').hidden = true;
+  $('archive-mode-label').textContent = 'IRSA archive';
   const startDate = $('search-start').value, endDate = $('search-end').value;
   if (startDate && endDate && startDate > endDate) { setBusy(false); $('search-error').textContent = 'Through date must be on or after the from date.'; $('search-error').hidden = false; return; }
   const params = new URLSearchParams({ raDeg: position.raDeg, decDeg: position.decDeg, detector: $('search-detector').value, release: $('search-release').value, startDate, endDate });
@@ -37,6 +38,7 @@ async function search() {
     if (!Array.isArray(data.observations)) throw new Error('The observation service returned an invalid response. Please retry.');
     if (current !== requestNumber) return;
     result = data;
+    $('archive-mode-label').textContent = data.source.kind === 'scheduled-index' ? (data.source.stale ? 'Last good index' : 'Updated preset index') : 'Live IRSA search';
     if (!data.count) { $('search-status').textContent = 'No observations cover this position with the selected filters. Try another date range, release, or detector.'; return; }
     $('search-status').textContent = `Found ${data.count} detector images covering ${targetName}.`;
     renderResults();
@@ -57,7 +59,9 @@ function renderResults() {
   $('observation-results').hidden = false;
   $('results-summary').textContent = `${result.count.toLocaleString()} detector images loaded · ${new Set(result.observations.map(o => o.observationId)).size.toLocaleString()} pointings${result.nextCursor ? ' · more available' : ''}`;
   $('load-more-observations').hidden = !result.nextCursor; $('load-more-observations').disabled = false; $('load-more-observations').textContent = 'Load more observations ↓';
-  $('results-provenance').textContent = `Source: ${result.source.name} · Retrieved ${formatTime(result.source.retrievedAt)}${result.cached ? ' · Cached (up to 5 minutes)' : ''} · ${result.duplicatesRemoved} duplicate / older products removed.`;
+  const indexed = result.source.kind === 'scheduled-index';
+  $('archive-mode-label').textContent = indexed ? (result.source.stale ? 'Last good index' : 'Updated preset index') : 'Live IRSA search';
+  $('results-provenance').textContent = `Source: ${result.source.name} · ${indexed ? 'Preset index checked' : 'Retrieved'} ${formatTime(result.source.retrievedAt)}${!indexed && result.cached ? ' · Cached (up to 5 minutes)' : ''} · ${result.duplicatesRemoved} duplicate / older products removed.`;
   $('detector-summary').replaceChildren();
   for (let detector = 1; detector <= 6; detector++) {
     const count = result.observations.filter(o => o.detector === detector).length;
@@ -71,6 +75,7 @@ $('load-more-observations').addEventListener('click', async () => {
   if (!result?.nextCursor) return;
   const current = requestNumber, previous = result;
   const params = new URLSearchParams(submittedParams); params.set('cursor', previous.nextCursor);
+  if (previous.source.indexHash) params.set('indexVersion', previous.source.indexHash);
   controller?.abort(); controller = new AbortController(); const activeController = controller;
   const button = $('load-more-observations'); button.disabled = true; button.textContent = 'Loading more…';
   $('search-error').hidden = true; $('cancel-search').hidden = false;
@@ -128,8 +133,9 @@ function renderRows() {
 async function inspectQuality(observation, container, button) {
   button.disabled = true; container.replaceChildren(make('p', 'Reading the FITS header only. No image is being loaded…'));
   try {
-    let data = qualityCache.get(observation.accessUrl);
-    if (!data) { const response = await fetch('/api/observation-quality?' + new URLSearchParams({ url: observation.accessUrl })); data = await response.json(); if (!response.ok) throw new Error(data.error || 'Quality inspection failed.'); qualityCache.set(observation.accessUrl, data); }
+    const key = observation.accessUrl + '|' + (observation.productModifiedAt || observation.metadataModifiedAt || '');
+    const cached = qualityCache.get(key); let data = cached && cached.expires > Date.now() ? cached.data : null;
+    if (!data) { const response = await fetch('/api/observation-quality?' + new URLSearchParams({ url: observation.accessUrl })); data = await response.json(); if (!response.ok) throw new Error(data.error || 'Quality inspection failed.'); qualityCache.set(key, { data, expires: Date.now() + 300000 }); }
     container.replaceChildren(make('h4', 'FITS quality information'));
     if (data.fineAstrometry) container.append(make('p', `${data.fineAstrometry.keyword} = ${data.fineAstrometry.value} · ${data.fineAstrometry.comment || 'No header description provided'}`));
     else container.append(make('p', 'Fine-astrometry quality flag is not reported in this header.'));
@@ -150,3 +156,35 @@ $('export-observations').addEventListener('click', () => {
   const link = make('a'); link.href = url; link.download = 'spherex-observations.csv'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 updateTarget();
+let previousIndexStatus = '';
+async function loadIndexStatus() {
+  try {
+    const response = await fetch('/api/index-status');
+    const status = await response.json();
+    if (!response.ok) throw new Error(status.error || 'Index status is unavailable.');
+    const signature = JSON.stringify(status); if (signature === previousIndexStatus) return;
+    previousIndexStatus = signature;
+    let message = status.available ? `Last successful check: ${formatTime(status.lastSuccessfulCheckAt)} · ${status.totalObservations.toLocaleString()} indexed detector images.` : 'The index has not been initialized yet. Searches use IRSA directly.';
+    if (status.available && status.stale) message += ' The daily index check is overdue; live search will be attempted.';
+    if (status.status === 'error') message += ' Latest check failed; the last good index is retained.';
+    $('index-update-summary').textContent = message;
+    $('index-update-changes').textContent = status.changes ? `Most recent check: ${status.changes.added} new · ${status.changes.revised} revised · ${status.changes.removed} removed. Scheduled around 10:27 AM Bangladesh time daily.` : 'Scheduled around 10:27 AM Bangladesh time daily after the update workflow is enabled on GitHub.';
+    if (result?.source.kind === 'scheduled-index') {
+      const target = status.targets.find(t => t.id === result.source.targetId);
+      if (target && target.hash !== result.source.indexHash) $('index-update-summary').textContent += ' Updated results are available—run your search again to load them.';
+    }
+    const selected = $('search-release').value;
+    const releases = [...new Set((status.collections || []).map(c => /^spherex_(qr\d+)/.exec(c)?.[1]).filter(Boolean))].sort((a, b) => Number(b.slice(2)) - Number(a.slice(2)));
+    if (releases.length) {
+      $('search-release').replaceChildren(); const all = make('option', 'All public releases · prefer latest'); all.value = 'all'; $('search-release').append(all);
+      for (const release of releases) { const option = make('option', release.toUpperCase() + ' only'); option.value = release; $('search-release').append(option); }
+      $('search-release').value = releases.includes(selected) ? selected : 'all';
+    }
+  } catch {
+    $('index-update-summary').textContent = 'Automatic-update status is unavailable. You can still try an archive search.';
+    $('index-update-changes').textContent = '';
+  }
+}
+loadIndexStatus();
+setInterval(() => { if (!document.hidden) loadIndexStatus(); }, 300000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) loadIndexStatus(); });

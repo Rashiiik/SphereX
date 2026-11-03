@@ -1,6 +1,7 @@
-import { createSearchService, SearchError } from '../lib/observations.js';
+import { SearchError } from '../lib/observations.js';
+import { createIndexedSearch } from '../lib/index-store.js';
 
-const searchObservations = createSearchService();
+const searchObservations = createIndexedSearch();
 export function createObservationsHandler(search = searchObservations) {
   return async function handler(req, res) {
     res.setHeader('Content-Type', 'application/json; charset=utf-8');

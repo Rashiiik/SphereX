@@ -45,12 +45,13 @@ export function parseFitsQuality(bytes) {
   }
   throw new SearchError('No IMAGE quality header was found in the requested header range.');
 }
-export function createQualityService({ fetchImpl = fetch } = {}) {
+export function createQualityService({ fetchImpl = fetch, now = () => Date.now() } = {}) {
   const cache = new Map();
   return async function inspectQuality(url) {
     const verified = scienceUrl(url);
     if (!verified) throw new SearchError('Choose a valid SPHEREx science product from the search results.', 400);
-    if (cache.has(verified)) return cache.get(verified);
+    const cached = cache.get(verified);
+    if (cached && cached.expires > now()) return cached.result;
     const requestUrl = 'https://nasa-irsa-spherex.s3.amazonaws.com/' + verified.split('/ibe/data/spherex/')[1];
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 20000);
     try {
@@ -60,7 +61,7 @@ export function createQualityService({ fetchImpl = fetch } = {}) {
       while (true) { const { value, done } = await reader.read(); if (done) break; length += value.length; if (length > 65536) { await reader.cancel(); throw new SearchError('The archive returned more header data than requested.'); } chunks.push(value); }
       const bytes = new Uint8Array(length); let offset = 0; for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
       const result = { ...parseFitsQuality(bytes), accessUrl: verified, retrievedAt: new Date().toISOString(), bytesRead: length };
-      cache.set(verified, result); while (cache.size > 100) cache.delete(cache.keys().next().value);
+      cache.set(verified, { result, expires: now() + 300000 }); while (cache.size > 100) cache.delete(cache.keys().next().value);
       return result;
     } catch (error) {
       if (error instanceof SearchError) throw error;
