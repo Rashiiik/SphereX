@@ -33,7 +33,7 @@ jobs:
           node-version: "24"
 
       - name: Install Vercel CLI
-        run: npm install --global vercel@53
+        run: npm install --global vercel@65.10.0
 
       - name: Validate Vercel secrets
         shell: bash

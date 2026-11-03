@@ -1,1 +1,7 @@
-{"framework":null,"outputDirectory":"frontend"}
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "",
+  "installCommand": "",
+  "outputDirectory": "frontend"
+}
