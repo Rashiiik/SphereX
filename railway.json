@@ -5,7 +5,7 @@
     "buildCommand": "node --check frontend/server.mjs"
   },
   "deploy": {
-    "startCommand": "HOST=0.0.0.0 npm start",
+    "startCommand": "HOST=0.0.0.0 NODE_OPTIONS=--max-old-space-size=192 npm start",
     "healthcheckPath": "/",
     "healthcheckTimeout": 60,
     "restartPolicyType": "ON_FAILURE",
