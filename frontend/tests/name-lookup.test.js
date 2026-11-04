@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { createNameResolver, parseSesame, validateName, SESAME_URL } from '../lib/name-resolver.js';
+import { createNameResolver, parseSesame, parseSimbad, validateName, SESAME_URL, SIMBAD_MIRROR_URL } from '../lib/name-resolver.js';
 import { createResolveObjectHandler } from '../api/resolve-object.js';
 import { createAppServer } from '../server.mjs';
 import { createServer } from 'node:http';
@@ -10,6 +10,8 @@ import { createLookupController } from '../object-lookup.js';
 
 const fixture = '# Sirius #Q123\n#=S=Simbad (CDS, via client/server): 1\n%J 101.287155333 -16.716115861 (8)\n%I.0 * alf CMa\n%I Sirius\n';
 const missing = '# nonexistent #Q123\n#=S=Simbad: 0\n#=N=NED: 0\n#=V=VizieR: 0\n#! Nothing found\n';
+// Shape and values verified against the live Harvard SIMBAD response for M31.
+const mirrorFixture = 'C.D.S.  -  SIMBAD4 rel 1.8\n\nObject M 31  ---  AGN  ---  OID=@1575544\nCoordinates(ICRS,ep=J2000,eq=2000): 00 42 44.330  +41 16 07.50 (IR  ) C [~ ~ ] 2006AJ....131.1163S\nCoordinates(FK4,ep=B1950,eq=1950): 00 40 00.095 +40 59 41.73\n';
 const params = name => new URLSearchParams({ name });
 const data = { ...parseSesame(fixture), submittedName: 'Sirius', retrievedAt: '2026-11-04T00:00:00.000Z' };
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -49,11 +51,63 @@ test('successful cache expires, retains provenance, is bounded and preserves sub
   await resolve(params('M31')); await resolve(params('M42')); await resolve(params('Sirius')); assert.equal(calls, 5);
 });
 test('HTTP/network failures and not-found responses are not cached', async () => {
-  for (const response of [() => new Response('down', { status: 503 }), () => { throw new Error('network'); }, () => new Response(missing)]) {
+  for (const [response, expectedCalls] of [[() => new Response('down', { status: 503 }), 4], [() => { throw new Error('network'); }, 4], [() => new Response(missing), 2]]) {
     let calls = 0;
     const resolve = createNameResolver({ fetchImpl: async () => { calls++; return response(); } });
-    await assert.rejects(resolve(params('Sirius'))); await assert.rejects(resolve(params('Sirius'))); assert.equal(calls, 2);
+    await assert.rejects(resolve(params('Sirius'))); await assert.rejects(resolve(params('Sirius'))); assert.equal(calls, expectedCalls);
   }
+});
+test('Harvard parser selects ICRS, preserves returned precision, and rejects invalid replies', () => {
+  const result = parseSimbad(mirrorFixture);
+  assert.equal(result.resolvedName, 'M 31'); assert.equal(result.source.name, 'SIMBAD Harvard mirror');
+  assert.ok(Math.abs(result.raDeg - 10.684708333333333) < 1e-12);
+  assert.ok(Math.abs(result.decDeg - 41.26875) < 1e-12);
+  assert.equal(parseSimbad(mirrorFixture.replace('+41 16 07.50', '-00 30 00.00')).decDeg, -0.5);
+  for (const text of ['', '<html>error</html>', mirrorFixture.replace('00 42 44.330', '24 00 00'), mirrorFixture.replace('+41 16 07.50', '+91 00 00'), mirrorFixture.replace('ICRS', 'FK5'), mirrorFixture.replace('00 42 44.330', '00 60 00')]) assert.throws(() => parseSimbad(text), { status: 502 });
+  assert.throws(() => parseSimbad("!! 'Siruis': No known catalog could be found\n query string: Siruis\n"), { status: 404 });
+});
+test('a slow primary falls back within the overall deadline and caches the mirror result', async () => {
+  const requested = []; let primaryAborted = false;
+  const resolve = createNameResolver({ primaryTimeoutMs: 5, timeoutMs: 1000, fetchImpl: async (url, { signal }) => {
+    requested.push(url);
+    if (url.startsWith(SESAME_URL)) return new Promise((resolve, reject) => signal.addEventListener('abort', () => { primaryAborted = true; reject(new Error('aborted')); }, { once: true }));
+    return new Response(mirrorFixture);
+  } });
+  const result = await resolve(params('M31'));
+  assert.equal(primaryAborted, true); assert.equal(result.resolvedName, 'M 31'); assert.equal(result.source.name, 'SIMBAD Harvard mirror');
+  assert.equal(requested[1], SIMBAD_MIRROR_URL + '?Ident=M31&output.format=ASCII');
+  await resolve(params('M31')); assert.equal(requested.length, 2);
+});
+test('primary HTTP, network and malformed-response failures try the mirror', async () => {
+  for (const primary of [() => new Response('down', { status: 503 }), () => { throw new Error('network'); }, () => new Response('<html>bad</html>')]) {
+    const resolve = createNameResolver({ fetchImpl: async url => url.startsWith(SESAME_URL) ? primary() : new Response(mirrorFixture) });
+    assert.equal((await resolve(params('M31'))).resolvedName, 'M 31');
+  }
+});
+test('fallback encoding preserves plus signs and cannot inject SIMBAD parameters', async () => {
+  let fallback;
+  const resolve = createNameResolver({ fetchImpl: async url => {
+    if (url.startsWith(SESAME_URL)) throw new Error('unreachable');
+    fallback = new URL(url); return new Response(mirrorFixture);
+  } });
+  await resolve(params('2MASS J00013599+7214118'));
+  assert.deepEqual([...fallback.searchParams], [['Ident', '2MASS J00013599+7214118'], ['output.format', 'ASCII']]);
+});
+test('Sesame not-found is authoritative; mirror-only misses are service errors and uncached', async () => {
+  let calls = 0;
+  const missingPrimary = createNameResolver({ fetchImpl: async () => { calls++; return new Response(missing); } });
+  await assert.rejects(missingPrimary(params('unknown')), { status: 404 }); assert.equal(calls, 1);
+  calls = 0;
+  const missingMirror = createNameResolver({ fetchImpl: async url => { calls++; if (url.startsWith(SESAME_URL)) throw new Error('unreachable'); return new Response("!! 'unknown': No known catalog could be found\n"); } });
+  await assert.rejects(missingMirror(params('unknown')), { status: 502 });
+  await assert.rejects(missingMirror(params('unknown')), { status: 502 }); assert.equal(calls, 4);
+});
+test('fallback shares the overall timeout rather than receiving another ten seconds', async () => {
+  const resolve = createNameResolver({ timeoutMs: 15, fetchImpl: async (url, { signal }) => {
+    if (url.startsWith(SESAME_URL)) throw new Error('unreachable');
+    return new Promise((resolve, reject) => signal.addEventListener('abort', () => reject(new Error('aborted')), { once: true }));
+  } });
+  await assert.rejects(resolve(params('M31')), { status: 504 });
 });
 test('upstream timeout returns 504 and can be retried', async () => {
   let calls = 0;

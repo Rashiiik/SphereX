@@ -27,7 +27,7 @@ function showPosition(data) {
 const objectLookup = mountObjectLookup(data => {
   position = { raDeg: data.raDeg, decDeg: data.decDeg, frame: data.frame };
   selected = null; updateSelection(); fillInputs(); clearErrors();
-  showPosition({ name: data.resolvedName || data.submittedName, type: 'CATALOG POSITION · ICRS', description: `Resolved through CDS Sesame / ${data.source.resolver}. Fixed catalog position; no proper-motion correction. Observation availability is checked separately.` });
+  showPosition({ name: data.resolvedName || data.submittedName, type: 'CATALOG POSITION · ICRS', description: `Resolved through ${data.source.name} / ${data.source.resolver}. Fixed catalog position; no proper-motion correction. Observation availability is checked separately.` });
 });
 document.querySelectorAll('[data-target]').forEach(button => button.addEventListener('click', () => {
   objectLookup.invalidate();

@@ -33,7 +33,7 @@ export function mountObjectLookup(select) {
     if (state === 'ready') {
       $('resolved-name').textContent = data.resolvedName || data.submittedName;
       $('resolved-coordinates').textContent = `RA ${data.raDeg}° · Dec ${data.decDeg >= 0 ? '+' : ''}${data.decDeg}° · ICRS`;
-      $('resolved-source').textContent = `CDS Sesame / ${data.source.resolver} · Retrieved ${data.retrievedAt}. Fixed catalog position; no proper-motion correction.`;
+      $('resolved-source').textContent = `${data.source.name} / ${data.source.resolver} · Retrieved ${data.retrievedAt}. Fixed catalog position; no proper-motion correction.`;
     }
     if (suggestions.length) {
       const label = document.createElement('p'); label.textContent = 'Did you mean…? Suggestions require catalog verification.'; $('lookup-suggestions').append(label);

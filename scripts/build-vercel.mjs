@@ -16,6 +16,7 @@ for (const [name, maxDuration] of [['observations', 120], ['observation-quality'
   await copyFile(path.join(frontend, 'api', name + '.js'), path.join(directory, 'api', name + '.js'));
   await copyFile(path.join(frontend, 'observation-products.js'), path.join(directory, 'observation-products.js'));
   if (name === 'resolve-object') await copyFile(path.join(frontend, 'lib', 'name-resolver.js'), path.join(directory, 'lib', 'name-resolver.js'));
+  if (name === 'resolve-object') await copyFile(path.join(frontend, 'coordinates.js'), path.join(directory, 'coordinates.js'));
   for (const library of ['observations.js', 'quality.js', 'index-store.js']) if (!['cutout', 'resolve-object'].includes(name)) await copyFile(path.join(frontend, 'lib', library), path.join(directory, 'lib', library));
   if (!['observation-quality', 'cutout', 'resolve-object'].includes(name)) {
     try { await cp(path.join(frontend, 'data'), path.join(directory, 'data'), { recursive: true }); }
