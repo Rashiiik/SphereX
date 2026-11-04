@@ -6,7 +6,7 @@ export const TAP_URL = 'https://irsa.ipac.caltech.edu/TAP/sync';
 export const COLLECTIONS = ['spherex_qr3', 'spherex_qr3_deep', 'spherex_qr2', 'spherex_qr2_deep'];
 export const MAX_RESULTS = 2000;
 export class SearchError extends Error {
-  constructor(message, status = 502) { super(message); this.status = status; }
+  constructor(message, status = 502, code) { super(message); this.status = status; this.code = code; }
 }
 
 function numeric(value, name, min, max, exclusiveMax = false) {
@@ -166,7 +166,7 @@ export async function queryArchive(query, { fetchImpl = fetch, timeoutMs = 90000
       if (!response.ok) {
         await response.body?.cancel();
         if (attempt === 0 && [429, 502, 503, 504].includes(response.status)) continue;
-        throw new SearchError('IRSA is temporarily unavailable. Please retry.');
+        throw new SearchError('IRSA is temporarily unavailable. Please retry.', 502, response.status === 503 ? 'IRSA_UNAVAILABLE' : undefined);
       }
       let text = ''; const reader = response.body.getReader(); const decoder = new TextDecoder(); let bytes = 0;
       while (true) { const { value, done } = await reader.read(); if (done) break; bytes += value.byteLength; if (bytes > 12_000_000) { await reader.cancel(); throw new SearchError('The archive response is too large. Narrow your date or detector filters.'); } text += decoder.decode(value, { stream: true }); }

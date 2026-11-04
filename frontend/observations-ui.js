@@ -7,7 +7,7 @@ const formatTime = value => value ? value.replace('T', ' ').replace(/\.\d+Z$/, '
 const pageSize = 25;
 let position = { raDeg: 269.4521, decDeg: 4.6934, frame: 'icrs' };
 let targetName = 'Barnard’s Star', result = null, page = 0, controller, requestNumber = 0;
-let submittedParams;
+let submittedParams, searchFailed = false;
 const qualityCache = new Map();
 const sourceLabel = data => data.source.kind === 'scheduled-index' ? 'Preset index fallback' : data.cached ? 'Cached IRSA search' : 'Live IRSA search';
 
@@ -18,11 +18,12 @@ window.addEventListener('sky:target-selected', event => {
 });
 function setBusy(busy) {
   $('observations').setAttribute('aria-busy', String(busy));
-  $('find-observations').textContent = busy ? 'Searching IRSA…' : 'Find observations ↗';
+  $('find-observations').textContent = busy ? 'Searching IRSA…' : searchFailed ? 'Retry observations' : 'Find observations ↗';
   $('find-observations').disabled = busy; $('cancel-search').hidden = !busy;
 }
 async function search() {
   controller?.abort(); const current = ++requestNumber; controller = new AbortController(); const activeController = controller;
+  searchFailed = false;
   result = null; page = 0; $('observation-results').hidden = true; $('search-error').hidden = true;
   $('archive-mode-label').textContent = 'IRSA archive';
   const startDate = $('search-start').value, endDate = $('search-end').value;
@@ -36,7 +37,7 @@ async function search() {
     const contentType = response.headers.get('content-type') || '';
     if (!contentType.includes('application/json')) throw new Error('The observation API is not available. Start the supplied Node server locally, or deploy the API functions with the frontend.');
     const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'The archive search failed. Please retry.');
+    if (!response.ok) throw new Error(data.code === 'IRSA_UNAVAILABLE' ? 'IRSA’s observation service is temporarily unavailable. Your target is selected. Retry shortly.' : data.error || 'The archive search failed. Please retry.');
     if (!Array.isArray(data.observations)) throw new Error('The observation service returned an invalid response. Please retry.');
     if (current !== requestNumber) return;
     result = data;
@@ -47,6 +48,7 @@ async function search() {
   } catch (error) {
     if (current !== requestNumber) return;
     if (activeController.signal.aborted && activeController.signal.reason !== 'timeout') { $('search-status').textContent = 'Search cancelled. You can search again.'; return; }
+    searchFailed = true;
     $('search-status').textContent = 'Search did not complete.';
     $('search-error').textContent = activeController.signal.reason === 'timeout' ? 'The archive search timed out. Try a shorter date range or one detector.' : error.message;
     $('search-error').hidden = false;

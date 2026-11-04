@@ -19,7 +19,7 @@ export function createObservationsHandler(search = searchObservations) {
       if (res.destroyed) return;
       if (error.retryAfter) res.setHeader('Retry-After', String(error.retryAfter));
       res.statusCode = error instanceof SearchError || error.retryAfter ? error.status : 500;
-      res.end(JSON.stringify({ error: error instanceof SearchError || error.retryAfter ? error.message : 'Observation search failed. Please retry.' }));
+      res.end(JSON.stringify({ error: error instanceof SearchError || error.retryAfter ? error.message : 'Observation search failed. Please retry.', ...(error instanceof SearchError && error.code ? { code: error.code } : {}) }));
     } finally { res.off('close', disconnect); }
   };
 }
