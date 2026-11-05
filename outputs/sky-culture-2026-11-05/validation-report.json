@@ -1,0 +1,66 @@
+{
+  "checked_at": "2026-11-05",
+  "entries": 48,
+  "sources": 17,
+  "sky_links": 124,
+  "completed_ai_source_audits": 48,
+  "verified_against_cited_sources": 12,
+  "needs_clarification": 36,
+  "human_reviews": 0,
+  "public_export_entries": 0,
+  "checks": [
+    {
+      "check": "Original 12 entries, 14 sky links, 10 sources and 12 review rows preserved exactly",
+      "result": "pass"
+    },
+    {
+      "check": "Stable unique IDs and expected expansion counts",
+      "result": "pass"
+    },
+    {
+      "check": "All entry and source joins resolve; each entry has a name, attribution, evidence and review",
+      "result": "pass"
+    },
+    {
+      "check": "All 36 additions match source JSON pointers and unique line vertices, excluding image anchors",
+      "result": "pass"
+    },
+    {
+      "check": "Provenance hashes match captured source text; no verified commit pin claimed",
+      "result": "pass"
+    },
+    {
+      "check": "New records retain clarification status and empty independent-catalog and coordinate fields",
+      "result": "pass"
+    },
+    {
+      "check": "No duplicate entry-target links, unsupported human approvals or public-release rows",
+      "result": "pass"
+    },
+    {
+      "check": "Saved XLSX ZIP integrity, all four sheets, freeze panes, native tables and filters",
+      "result": "pass"
+    },
+    {
+      "check": "Every saved XLSX cell matches canonical data, including dates and original-script text",
+      "result": "pass"
+    },
+    {
+      "check": "All research CSV cells match canonical data; all public CSVs contain headers only",
+      "result": "pass"
+    },
+    {
+      "check": "No XLSX macros or external workbook connections",
+      "result": "pass"
+    },
+    {
+      "check": "Native table ranges cover every exported row and column; flat CSV names and sky identifiers match all entries",
+      "result": "pass"
+    }
+  ],
+  "limitations": [
+    "New36 passed repository extraction audit only; independent cultural literature and catalog checks outstanding.",
+    "Culture descriptions declare CC BY-SA without version; public release held.",
+    "No coordinate measurements imported."
+  ]
+}

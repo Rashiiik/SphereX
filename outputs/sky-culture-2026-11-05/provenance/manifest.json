@@ -1,0 +1,59 @@
+{
+  "repository": "https://github.com/Stellarium/stellarium-skycultures",
+  "branch": "master",
+  "retrieval_date": "2026-11-05",
+  "retrieval_method": "Web research renderer, numbered lines reconstructed as text; source pages may be cached. Hashes identify these local extractions, not raw Git blobs.",
+  "commit_pin_verified": false,
+  "commit_pin_note": "A historical commit was discoverable, but revision-specific culture files could not be retrieved. No claim that branch files match that commit or latest upstream HEAD.",
+  "files": [
+    {
+      "path": "README.md",
+      "url": "https://raw.githubusercontent.com/Stellarium/stellarium-skycultures/master/README.md",
+      "sha256_of_local_extraction": "76ccca245a949b4bfc7acca72273d7ca503c3ffbdaef89323252913877fff0a3",
+      "bytes": 11419,
+      "description": "Description/schema read for attribution, context and license; full text not redistributed."
+    },
+    {
+      "path": "maori/index.json",
+      "url": "https://raw.githubusercontent.com/Stellarium/stellarium-skycultures/master/maori/index.json",
+      "sha256_of_local_extraction": "8b966fb98c09b0855ccd12ce7fc50847eb2b514ccb70e496a1e35def91e5af06",
+      "bytes": 3355,
+      "description": "Repository JSON data reconstructed from web-rendered lines."
+    },
+    {
+      "path": "maori/description.md",
+      "url": "https://raw.githubusercontent.com/Stellarium/stellarium-skycultures/master/maori/description.md",
+      "sha256_of_local_extraction": "6b2c4516a43fe0a59fb65851eb3f7ab1f1caba51ad3ef3e5687cad736369e250",
+      "bytes": 944,
+      "description": "Description/schema read for attribution, context and license; full text not redistributed."
+    },
+    {
+      "path": "indian/index.json",
+      "url": "https://raw.githubusercontent.com/Stellarium/stellarium-skycultures/master/indian/index.json",
+      "sha256_of_local_extraction": "df564ac2c250ecdd84e1ddcd383463ba6072e770f013d58401ba90de19590574",
+      "bytes": 6223,
+      "description": "Repository JSON data reconstructed from web-rendered lines."
+    },
+    {
+      "path": "indian/description.md",
+      "url": "https://raw.githubusercontent.com/Stellarium/stellarium-skycultures/master/indian/description.md",
+      "sha256_of_local_extraction": "926a9310846a9b5efe3255a157643d3362dd305c59e431e54e187e6572e09a94",
+      "bytes": 6204,
+      "description": "Description/schema read for attribution, context and license; full text not redistributed."
+    },
+    {
+      "path": "norse/index.json",
+      "url": "https://raw.githubusercontent.com/Stellarium/stellarium-skycultures/master/norse/index.json",
+      "sha256_of_local_extraction": "a1e76d982a4c802d3cae4f0c165642b3de3d2870dbb6a1f5fc958946bbe1775a",
+      "bytes": 1066,
+      "description": "Repository JSON data reconstructed from web-rendered lines."
+    },
+    {
+      "path": "norse/description.md",
+      "url": "https://raw.githubusercontent.com/Stellarium/stellarium-skycultures/master/norse/description.md",
+      "sha256_of_local_extraction": "e7ee2077401e0ac7e99fb969317163c5541ad6e5d5383e67317a3b784ad040b7",
+      "bytes": 2489,
+      "description": "Description/schema read for attribution, context and license; full text not redistributed."
+    }
+  ]
+}

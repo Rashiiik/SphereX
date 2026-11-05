@@ -1,0 +1,544 @@
+[
+  {
+    "entry_id": "E013",
+    "culture": "maori",
+    "upstream_record_id": "HIP 17499",
+    "json_pointer": "/common_names/HIP 17499/0",
+    "display_name": "Waipunarangi",
+    "name_field": "index.json pronounce (source-provided romanization)",
+    "hip_ids": [
+      17499
+    ],
+    "source_index_id": "S012",
+    "source_description_id": "S013"
+  },
+  {
+    "entry_id": "E014",
+    "culture": "maori",
+    "upstream_record_id": "HIP 21421",
+    "json_pointer": "/common_names/HIP 21421/0",
+    "display_name": "Taumata-kuku",
+    "name_field": "index.json pronounce (source-provided romanization)",
+    "hip_ids": [
+      21421
+    ],
+    "source_index_id": "S012",
+    "source_description_id": "S013"
+  },
+  {
+    "entry_id": "E015",
+    "culture": "maori",
+    "upstream_record_id": "HIP 24436",
+    "json_pointer": "/common_names/HIP 24436/0",
+    "display_name": "Puanga",
+    "name_field": "index.json pronounce (source-provided romanization)",
+    "hip_ids": [
+      24436
+    ],
+    "source_index_id": "S012",
+    "source_description_id": "S013"
+  },
+  {
+    "entry_id": "E016",
+    "culture": "maori",
+    "upstream_record_id": "HIP 30438",
+    "json_pointer": "/common_names/HIP 30438/0",
+    "display_name": "Atutahi",
+    "name_field": "index.json pronounce (source-provided romanization)",
+    "hip_ids": [
+      30438
+    ],
+    "source_index_id": "S012",
+    "source_description_id": "S013"
+  },
+  {
+    "entry_id": "E017",
+    "culture": "maori",
+    "upstream_record_id": "HIP 32349",
+    "json_pointer": "/common_names/HIP 32349/0",
+    "display_name": "Takarua",
+    "name_field": "index.json pronounce (source-provided romanization)",
+    "hip_ids": [
+      32349
+    ],
+    "source_index_id": "S012",
+    "source_description_id": "S013"
+  },
+  {
+    "entry_id": "E018",
+    "culture": "maori",
+    "upstream_record_id": "HIP 36850",
+    "json_pointer": "/common_names/HIP 36850/0",
+    "display_name": "Whakaahu",
+    "name_field": "index.json pronounce (source-provided romanization)",
+    "hip_ids": [
+      36850
+    ],
+    "source_index_id": "S012",
+    "source_description_id": "S013"
+  },
+  {
+    "entry_id": "E019",
+    "culture": "maori",
+    "upstream_record_id": "HIP 37279",
+    "json_pointer": "/common_names/HIP 37279/0",
+    "display_name": "Puanga Hori",
+    "name_field": "index.json pronounce (source-provided romanization)",
+    "hip_ids": [
+      37279
+    ],
+    "source_index_id": "S012",
+    "source_description_id": "S013"
+  },
+  {
+    "entry_id": "E020",
+    "culture": "maori",
+    "upstream_record_id": "HIP 65474",
+    "json_pointer": "/common_names/HIP 65474/0",
+    "display_name": "Mariao",
+    "name_field": "index.json pronounce (source-provided romanization)",
+    "hip_ids": [
+      65474
+    ],
+    "source_index_id": "S012",
+    "source_description_id": "S013"
+  },
+  {
+    "entry_id": "E021",
+    "culture": "maori",
+    "upstream_record_id": "HIP 69673",
+    "json_pointer": "/common_names/HIP 69673/0",
+    "display_name": "Ruawahia",
+    "name_field": "index.json pronounce (source-provided romanization)",
+    "hip_ids": [
+      69673
+    ],
+    "source_index_id": "S012",
+    "source_description_id": "S013"
+  },
+  {
+    "entry_id": "E022",
+    "culture": "maori",
+    "upstream_record_id": "HIP 80763",
+    "json_pointer": "/common_names/HIP 80763/0",
+    "display_name": "Rehua",
+    "name_field": "index.json pronounce (source-provided romanization)",
+    "hip_ids": [
+      80763
+    ],
+    "source_index_id": "S012",
+    "source_description_id": "S013"
+  },
+  {
+    "entry_id": "E023",
+    "culture": "maori",
+    "upstream_record_id": "CON maori 001",
+    "json_pointer": "/constellations/0",
+    "display_name": "Taki-o-Autahi",
+    "name_field": "index.json english (native name not supplied)",
+    "hip_ids": [
+      61084,
+      60718,
+      62434,
+      59747
+    ],
+    "source_index_id": "S012",
+    "source_description_id": "S013"
+  },
+  {
+    "entry_id": "E024",
+    "culture": "maori",
+    "upstream_record_id": "CON maori 002",
+    "json_pointer": "/constellations/1",
+    "display_name": "Te Taura-o-te-waka-o-tamarereti",
+    "name_field": "index.json english (native name not supplied)",
+    "hip_ids": [
+      68702,
+      71683
+    ],
+    "source_index_id": "S012",
+    "source_description_id": "S013"
+  },
+  {
+    "entry_id": "E025",
+    "culture": "maori",
+    "upstream_record_id": "CON maori 003",
+    "json_pointer": "/constellations/2",
+    "display_name": "Tau-toro",
+    "name_field": "index.json english (native name not supplied)",
+    "hip_ids": [
+      26727,
+      26311,
+      25930
+    ],
+    "source_index_id": "S012",
+    "source_description_id": "S013"
+  },
+  {
+    "entry_id": "E026",
+    "culture": "maori",
+    "upstream_record_id": "CON maori 004",
+    "json_pointer": "/constellations/3",
+    "display_name": "Te-Waka-o-Tama-Rereti",
+    "name_field": "index.json pronounce (source-provided romanization)",
+    "hip_ids": [
+      82396,
+      82514,
+      82671,
+      84143,
+      86228,
+      87073,
+      86670,
+      85927,
+      85696
+    ],
+    "source_index_id": "S012",
+    "source_description_id": "S013"
+  },
+  {
+    "entry_id": "E027",
+    "culture": "maori",
+    "upstream_record_id": "CON maori 005",
+    "json_pointer": "/constellations/4",
+    "display_name": "Matakarehu",
+    "name_field": "index.json english (native name not supplied)",
+    "hip_ids": [
+      21421,
+      20894,
+      20205,
+      20455,
+      20889
+    ],
+    "source_index_id": "S012",
+    "source_description_id": "S013"
+  },
+  {
+    "entry_id": "E028",
+    "culture": "maori",
+    "upstream_record_id": "CON maori 006",
+    "json_pointer": "/constellations/5",
+    "display_name": "Te-Ra-o-Tainui",
+    "name_field": "index.json pronounce (source-provided romanization)",
+    "hip_ids": [
+      21421,
+      20894,
+      20205,
+      20455,
+      20889,
+      25930,
+      17499,
+      26727,
+      26311
+    ],
+    "source_index_id": "S012",
+    "source_description_id": "S013"
+  },
+  {
+    "entry_id": "E029",
+    "culture": "indian",
+    "upstream_record_id": "CON indian N01",
+    "json_pointer": "/constellations/0",
+    "display_name": "Aśvinī",
+    "name_field": "index.json pronounce (source-provided romanization)",
+    "hip_ids": [
+      8832,
+      8903
+    ],
+    "source_index_id": "S014",
+    "source_description_id": "S015"
+  },
+  {
+    "entry_id": "E030",
+    "culture": "indian",
+    "upstream_record_id": "CON indian N02",
+    "json_pointer": "/constellations/1",
+    "display_name": "Bharanī",
+    "name_field": "index.json pronounce (source-provided romanization)",
+    "hip_ids": [
+      12719,
+      13061,
+      13209
+    ],
+    "source_index_id": "S014",
+    "source_description_id": "S015"
+  },
+  {
+    "entry_id": "E031",
+    "culture": "indian",
+    "upstream_record_id": "CON indian N03",
+    "json_pointer": "/constellations/2",
+    "display_name": "Kṛittikā",
+    "name_field": "index.json pronounce (source-provided romanization)",
+    "hip_ids": [
+      17851,
+      17847,
+      17702,
+      17608,
+      17499,
+      17531,
+      17573,
+      17579
+    ],
+    "source_index_id": "S014",
+    "source_description_id": "S015"
+  },
+  {
+    "entry_id": "E032",
+    "culture": "indian",
+    "upstream_record_id": "CON indian N04",
+    "json_pointer": "/constellations/3",
+    "display_name": "Rohiṇī",
+    "name_field": "index.json pronounce (source-provided romanization)",
+    "hip_ids": [
+      21421
+    ],
+    "source_index_id": "S014",
+    "source_description_id": "S015"
+  },
+  {
+    "entry_id": "E033",
+    "culture": "indian",
+    "upstream_record_id": "CON indian N05",
+    "json_pointer": "/constellations/4",
+    "display_name": "Mṛgaśirā",
+    "name_field": "index.json pronounce (source-provided romanization)",
+    "hip_ids": [
+      26207,
+      26176,
+      26366
+    ],
+    "source_index_id": "S014",
+    "source_description_id": "S015"
+  },
+  {
+    "entry_id": "E034",
+    "culture": "indian",
+    "upstream_record_id": "CON indian N06",
+    "json_pointer": "/constellations/5",
+    "display_name": "Ārdrā",
+    "name_field": "index.json pronounce (source-provided romanization)",
+    "hip_ids": [
+      27989
+    ],
+    "source_index_id": "S014",
+    "source_description_id": "S015"
+  },
+  {
+    "entry_id": "E035",
+    "culture": "indian",
+    "upstream_record_id": "CON indian N07",
+    "json_pointer": "/constellations/6",
+    "display_name": "Punarvasu",
+    "name_field": "index.json pronounce (source-provided romanization)",
+    "hip_ids": [
+      36850,
+      37826
+    ],
+    "source_index_id": "S014",
+    "source_description_id": "S015"
+  },
+  {
+    "entry_id": "E036",
+    "culture": "indian",
+    "upstream_record_id": "CON indian N08",
+    "json_pointer": "/constellations/7",
+    "display_name": "Puṣyā",
+    "name_field": "index.json pronounce (source-provided romanization)",
+    "hip_ids": [
+      42911,
+      41822
+    ],
+    "source_index_id": "S014",
+    "source_description_id": "S015"
+  },
+  {
+    "entry_id": "E037",
+    "culture": "indian",
+    "upstream_record_id": "CON indian N09",
+    "json_pointer": "/constellations/8",
+    "display_name": "Aśleṣā",
+    "name_field": "index.json pronounce (source-provided romanization)",
+    "hip_ids": [
+      43109,
+      42313,
+      42402,
+      42799,
+      43234
+    ],
+    "source_index_id": "S014",
+    "source_description_id": "S015"
+  },
+  {
+    "entry_id": "E038",
+    "culture": "indian",
+    "upstream_record_id": "CON indian N10",
+    "json_pointer": "/constellations/9",
+    "display_name": "Maghā",
+    "name_field": "index.json pronounce (source-provided romanization)",
+    "hip_ids": [
+      49669
+    ],
+    "source_index_id": "S014",
+    "source_description_id": "S015"
+  },
+  {
+    "entry_id": "E039",
+    "culture": "indian",
+    "upstream_record_id": "CON indian N11",
+    "json_pointer": "/constellations/10",
+    "display_name": "Pūrba phālgunī",
+    "name_field": "index.json pronounce (source-provided romanization)",
+    "hip_ids": [
+      54872,
+      54879
+    ],
+    "source_index_id": "S014",
+    "source_description_id": "S015"
+  },
+  {
+    "entry_id": "E040",
+    "culture": "norse",
+    "upstream_record_id": "CON norse 001",
+    "json_pointer": "/constellations/0",
+    "display_name": "Aurvandil's Toe",
+    "name_field": "index.json english (native name not supplied)",
+    "hip_ids": [
+      76127,
+      75695,
+      76267,
+      76952,
+      77512,
+      78159,
+      78493
+    ],
+    "source_index_id": "S016",
+    "source_description_id": "S017"
+  },
+  {
+    "entry_id": "E041",
+    "culture": "norse",
+    "upstream_record_id": "CON norse 002",
+    "json_pointer": "/constellations/1",
+    "display_name": "Ulf's Keptr",
+    "name_field": "description.md table (norse name)",
+    "hip_ids": [
+      21421,
+      20894,
+      20205,
+      20455,
+      20889
+    ],
+    "source_index_id": "S016",
+    "source_description_id": "S017"
+  },
+  {
+    "entry_id": "E042",
+    "culture": "norse",
+    "upstream_record_id": "CON norse 003",
+    "json_pointer": "/constellations/2",
+    "display_name": "Fiskikarlar",
+    "name_field": "description.md table (norse name)",
+    "hip_ids": [
+      26727,
+      26311,
+      25930
+    ],
+    "source_index_id": "S016",
+    "source_description_id": "S017"
+  },
+  {
+    "entry_id": "E043",
+    "culture": "norse",
+    "upstream_record_id": "CON norse 004",
+    "json_pointer": "/constellations/3",
+    "display_name": "Kvennavagn",
+    "name_field": "description.md table (norse name)",
+    "hip_ids": [
+      11767,
+      85822,
+      82080,
+      77055,
+      79822,
+      75097,
+      72607
+    ],
+    "source_index_id": "S016",
+    "source_description_id": "S017"
+  },
+  {
+    "entry_id": "E044",
+    "culture": "norse",
+    "upstream_record_id": "CON norse 005",
+    "json_pointer": "/constellations/4",
+    "display_name": "Karlvagn",
+    "name_field": "description.md table (norse name)",
+    "hip_ids": [
+      67301,
+      65378,
+      62956,
+      59774,
+      54061,
+      53910,
+      58001
+    ],
+    "source_index_id": "S016",
+    "source_description_id": "S017"
+  },
+  {
+    "entry_id": "E045",
+    "culture": "norse",
+    "upstream_record_id": "CON norse 006",
+    "json_pointer": "/constellations/5",
+    "display_name": "Asar Bardagi",
+    "name_field": "description.md table (norse name)",
+    "hip_ids": [
+      28380,
+      28360,
+      24608,
+      23453,
+      23015,
+      25428
+    ],
+    "source_index_id": "S016",
+    "source_description_id": "S017"
+  },
+  {
+    "entry_id": "E046",
+    "culture": "norse",
+    "upstream_record_id": "HIP 11767",
+    "json_pointer": "/common_names/HIP 11767/0",
+    "display_name": "Leidarstjarna",
+    "name_field": "description.md table (norse name)",
+    "hip_ids": [
+      11767
+    ],
+    "source_index_id": "S016",
+    "source_description_id": "S017"
+  },
+  {
+    "entry_id": "E047",
+    "culture": "norse",
+    "upstream_record_id": "HIP 69673",
+    "json_pointer": "/common_names/HIP 69673/0",
+    "display_name": "Dagstjarna",
+    "name_field": "description.md table (norse name)",
+    "hip_ids": [
+      69673
+    ],
+    "source_index_id": "S016",
+    "source_description_id": "S017"
+  },
+  {
+    "entry_id": "E048",
+    "culture": "norse",
+    "upstream_record_id": "HIP 91262",
+    "json_pointer": "/common_names/HIP 91262/0",
+    "display_name": "Sudrstjarna",
+    "name_field": "description.md table (norse name)",
+    "hip_ids": [
+      91262
+    ],
+    "source_index_id": "S016",
+    "source_description_id": "S017"
+  }
+]
