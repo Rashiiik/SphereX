@@ -5,6 +5,9 @@
   "installCommand": "",
   "outputDirectory": ".",
   "functions": {
+    "api/support-catalog.js": { "maxDuration": 45 },
+    "api/wise-images.js": { "maxDuration": 45 },
+    "api/wise-cutout.js": { "maxDuration": 120 },
     "api/observations.js": {
       "maxDuration": 120,
       "includeFiles": "data/**"

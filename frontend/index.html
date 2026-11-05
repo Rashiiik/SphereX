@@ -143,6 +143,39 @@
       </section>
     </section>
 
+    <details id="supporting-data" class="supporting-data">
+      <summary><span class="eyebrow">THE SAME PATCH OF SKY</span><span class="support-title">Supporting data <span aria-hidden="true">↗</span></span><span>Gaia and AllWISE catalogs · historical WISE images</span></summary>
+      <p class="settings-notice">Explore the current fixed ICRS position and field of view. Catalog epochs differ from image dates. Proper motion is not propagated, so fast-moving objects may appear elsewhere in older images. Catalog candidates are not confirmed counterparts.</p>
+      <div class="support-tabs" role="tablist" aria-label="Supporting archive">
+        <button id="support-gaia-tab" type="button" role="tab" aria-selected="true" aria-controls="support-content" data-support-tab="gaia">Gaia DR3</button>
+        <button id="support-allwise-tab" type="button" role="tab" aria-selected="false" aria-controls="support-content" tabindex="-1" data-support-tab="allwise">AllWISE</button>
+        <button id="support-images-tab" type="button" role="tab" aria-selected="false" aria-controls="support-content" tabindex="-1" data-support-tab="images">Historical images</button>
+      </div>
+      <div id="support-content" role="tabpanel" aria-labelledby="support-gaia-tab" tabindex="0">
+        <div id="support-history-controls" hidden>
+          <form id="support-history-form" class="observation-filters">
+            <label for="support-band">WISE band<select id="support-band"><option value="W1">W1 · 3.4 μm</option><option value="W2" selected>W2 · 4.6 μm</option></select></label>
+            <label for="support-start">Historical from<input id="support-start" type="date" value="2010-01-01" required></label>
+            <label for="support-end">Historical through<input id="support-end" type="date" value="2010-12-31" required></label>
+            <button type="submit" class="reset-settings">Find historical images</button>
+          </form>
+          <p class="settings-notice">Single exposures from WISE cryogenic, post-cryo and NEOWISE-R phases. Dates are independent of the SPHEREx search. More than 500 exposures requires a narrower date range. Quality values are archive metadata; WISE pixel masks are not applied.</p>
+        </div>
+        <div class="results-toolbar"><p id="support-status" role="status" aria-live="polite">Open this panel to search the selected region.</p><div><button id="support-retry" class="reset-settings" type="button">Refresh / retry</button><button id="support-download" class="reset-settings" type="button" disabled>Export catalog CSV ↓</button></div></div>
+        <p id="support-source" class="results-provenance"></p>
+        <div id="support-table" class="observation-table-wrapper" role="region" tabindex="0" aria-label="Supporting archive results, scroll horizontally"></div>
+        <div id="support-pagination" class="results-pagination" hidden><button id="support-prev" class="reset-settings" type="button">← Previous</button><p id="support-page" role="status"></p><button id="support-next" class="reset-settings" type="button">Next →</button></div>
+        <div id="support-comparison" hidden>
+          <div class="support-comparison-grid">
+            <figure><h3>Current SPHEREx view</h3><div class="support-image-box"><canvas id="support-spherex-canvas" hidden aria-label="Current SPHEREx image, north up and east left"></canvas><span class="support-compass" aria-hidden="true">N ↑ · E ←</span></div><figcaption id="support-spherex-caption">Choose a SPHEREx observation in the main viewer.</figcaption></figure>
+            <figure><h3>Historical WISE exposure</h3><div class="support-image-box"><canvas id="support-wise-canvas" hidden aria-label="Selected WISE exposure, north up and east left"></canvas><span class="support-compass" aria-hidden="true">N ↑ · E ←</span></div><figcaption id="support-wise-caption">Choose a historical exposure to load its image.</figcaption></figure>
+          </div>
+          <div class="support-display-controls"><label for="support-stretch">WISE display stretch<select id="support-stretch"><option value="asinh">Asinh</option><option value="linear">Linear</option><option value="log">Log</option></select></label><label for="support-contrast">WISE contrast<input id="support-contrast" type="range" min="0.5" max="3" step="0.1" value="1"></label></div>
+          <p class="settings-notice">Both panels use the same center, field and orientation. WISE is resampled onto the display grid; this does not improve its native resolution. Independent background estimates and stretches are for display only. Different bands, resolutions and observation dates prevent direct brightness comparisons. No image subtraction or mixed-mission stacking is performed.</p>
+        </div>
+      </div>
+    </details>
+
     <section id="observations" class="observations-section" aria-labelledby="observations-heading">
       <div class="observation-search-title"><div><p class="eyebrow">NASA / IPAC INFRARED SCIENCE ARCHIVE</p><h2 id="observations-heading">Find your observations</h2><p id="search-target" class="search-target">Barnard’s Star · 269.4521°, +4.6934° · ICRS</p></div><span id="archive-mode-label" class="archive-badge">IRSA archive</span></div>
       <div class="index-update-status" aria-labelledby="index-update-heading"><div><h3 id="index-update-heading">Automatic archive updates</h3><p id="index-update-summary" role="status" aria-live="polite">Checking index status…</p><p id="index-update-changes"></p></div><p class="index-update-scope">All positions use cached live IRSA searches first. Daily checks maintain outage fallback metadata for the five preset positions.</p></div>
@@ -177,5 +210,6 @@
   <script type="module" src="fits-viewer.js"></script>
   <script type="module" src="timelapse.js"></script>
   <script type="module" src="share-ui.js"></script>
+  <script type="module" src="support-ui.js"></script>
 </body>
 </html>

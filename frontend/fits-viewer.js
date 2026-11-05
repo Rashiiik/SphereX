@@ -225,6 +225,7 @@ async function drawImage(image) {
   const coverage = paintCanvas(canvas, image);
   applyChrome(coverage);
   positionMark();
+  window.dispatchEvent(new CustomEvent('sky:display-updated'));
   return coverage;
 }
 

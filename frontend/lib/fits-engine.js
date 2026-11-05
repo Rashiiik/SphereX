@@ -25,7 +25,7 @@ export function parseHeader(bytes, offset) {
   return { header: values, dataOffset: Math.ceil(cursor / 2880) * 2880 };
 }
 
-export function readFits(buffer) {
+export function readFits(buffer, { allowIntegerImages = false } = {}) {
   const bytes = new Uint8Array(buffer), view = new DataView(buffer);
   if (new TextDecoder('ascii').decode(bytes.subarray(0, 8)) !== 'SIMPLE  ') throw new Error('This file is not a FITS image.');
   let offset = 0, selected = null, flags = null;
@@ -60,7 +60,7 @@ export function readFits(buffer) {
       if (header.EXTNAME === 'FLAGS' && bitpix === 32 && selected && axes[0] === selected.axes[0] && axes[1] === selected.axes[1]) {
         flags = new Uint32Array(axes[0] * axes[1]);
         for (let i = 0; i < flags.length; i++) flags[i] = view.getInt32(dataOffset + i * 4, false) >>> 0;
-      } else if (!selected && header.EXTNAME !== 'FLAGS' && bitpix < 0) selected = { header, axes, bitpix, offset: dataOffset, count: axes[0] * axes[1] };
+      } else if (!selected && header.EXTNAME !== 'FLAGS' && (bitpix < 0 || (allowIntegerImages && [8,16,32].includes(bitpix)))) selected = { header, axes, bitpix, offset: dataOffset, count: axes[0] * axes[1] };
     }
     if (!dataLength) { if (dataOffset <= offset) break; offset = dataOffset; continue; }
     offset = dataOffset + Math.ceil(dataLength / 2880) * 2880;
@@ -83,10 +83,12 @@ export function readFits(buffer) {
   return { values, width: axes[0], height: axes[1], header, flags, sourceX, sourceY };
 }
 
-export function matrixFor(header) {
+export function matrixFor(header, { allowSin = false } = {}) {
   const firstAxis = String(header.CTYPE1 || '');
   const secondAxis = String(header.CTYPE2 || '');
-  if (!/^RA---TAN(?:-SIP)?$/.test(firstAxis) || !/^DEC--TAN(?:-SIP)?$/.test(secondAxis)) throw new Error('This image uses an unsupported sky projection; its pixels cannot be aligned safely.');
+  const tan = /^RA---TAN(?:-SIP)?$/.test(firstAxis) && /^DEC--TAN(?:-SIP)?$/.test(secondAxis);
+  const sin = allowSin && /^RA---SIN(?:-SIP)?$/.test(firstAxis) && /^DEC--SIN(?:-SIP)?$/.test(secondAxis);
+  if ((!tan && !sin) || (sin && (Number(header.PV2_1 || 0) !== 0 || Number(header.PV2_2 || 0) !== 0))) throw new Error('This image uses an unsupported sky projection; its pixels cannot be aligned safely.');
   let a = Number(header.CD1_1), b = Number(header.CD1_2), c = Number(header.CD2_1), d = Number(header.CD2_2);
   if (![a, b, c, d].every(Number.isFinite)) {
     const sx = Number(header.CDELT1), sy = Number(header.CDELT2);
@@ -95,7 +97,7 @@ export function matrixFor(header) {
   }
   const determinant = a * d - b * c;
   if (![a, b, c, d].every(Number.isFinite) || !Number.isFinite(determinant) || Math.abs(determinant) < 1e-18) throw new Error('The FITS image has no usable sky-coordinate grid.');
-  return { a, b, c, d, determinant };
+  return { a, b, c, d, determinant, ...(sin ? { projection: 'SIN' } : {}) };
 }
 
 function bilinear(image, x, y, settings) {
@@ -112,14 +114,32 @@ function bilinear(image, x, y, settings) {
   return weight > 0 ? sum / weight : Number.NaN;
 }
 
+// Fixed orientation between ICRS/Hipparcos and FK5 at equinox J2000.
+// Published orientation parameters (Mignard & Froeschle 2000), also documented
+// by ERFA fk5hip: https://github.com/liberfa/erfa/blob/master/src/fk5hip.c
+// This is an independent Rodrigues-vector rotation, not epoch propagation.
+export function icrsToFk5J2000(ra, dec) {
+  const rad = Math.PI / 180, mas = rad / 3600000;
+  const v = [-19.9 * mas, -9.1 * mas, 22.9 * mas], theta = Math.hypot(...v);
+  const p = [Math.cos(dec * rad) * Math.cos(ra * rad), Math.cos(dec * rad) * Math.sin(ra * rad), Math.sin(dec * rad)];
+  const cross = [v[1]*p[2]-v[2]*p[1], v[2]*p[0]-v[0]*p[2], v[0]*p[1]-v[1]*p[0]];
+  const dot = v.reduce((sum,n,i) => sum+n*p[i], 0), s = Math.sin(theta)/theta, c = Math.cos(theta);
+  const q = p.map((n,i) => n*c + cross[i]*s + v[i]*dot*(1-c)/(theta*theta));
+  return [((Math.atan2(q[1],q[0])/rad)%360+360)%360, Math.atan2(q[2],Math.hypot(q[0],q[1]))/rad];
+}
+
 export function projectSkyToPixel(image, ra, dec) {
+  if (image.worldFrame === 'fk5j2000') [ra, dec] = icrsToFk5J2000(ra, dec);
   const h = image.header, matrix = image.matrix;
   const deg = Math.PI / 180, ra0 = Number(h.CRVAL1) * deg, dec0 = Number(h.CRVAL2) * deg;
   const dra = ((ra * deg - ra0 + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
   const decRad = dec * deg, denom = Math.sin(dec0) * Math.sin(decRad) + Math.cos(dec0) * Math.cos(decRad) * Math.cos(dra);
   if (denom <= 0) return null;
-  const xi = Math.cos(decRad) * Math.sin(dra) / denom / deg;
-  const eta = (Math.cos(dec0) * Math.sin(decRad) - Math.sin(dec0) * Math.cos(decRad) * Math.cos(dra)) / denom / deg;
+  // WISE L1b uses orthographic SIN-SIP. TAN divides these direction cosines
+  // by the tangent-plane denominator; standard SIN must not do so.
+  const divisor = matrix.projection === 'SIN' ? 1 : denom;
+  const xi = Math.cos(decRad) * Math.sin(dra) / divisor / deg;
+  const eta = (Math.cos(dec0) * Math.sin(decRad) - Math.sin(dec0) * Math.cos(decRad) * Math.cos(dra)) / divisor / deg;
   const dx = (matrix.d * xi - matrix.b * eta) / matrix.determinant;
   const dy = (-matrix.c * xi + matrix.a * eta) / matrix.determinant;
   let x = dx, y = dy;
@@ -129,7 +149,11 @@ export function projectSkyToPixel(image, ra, dec) {
     return value;
   };
   if (String(h.CTYPE1).endsWith('-SIP')) {
-    for (let i = 0; i < 3; i++) { x = dx - sip('A', Number(h.A_ORDER) || 0, x, y); y = dy - sip('B', Number(h.B_ORDER) || 0, x, y); }
+    for (let i = 0; i < 12; i++) {
+      const nextX = dx - sip('A', Number(h.A_ORDER) || 0, x, y), nextY = dy - sip('B', Number(h.B_ORDER) || 0, x, y);
+      const change = Math.max(Math.abs(nextX - x), Math.abs(nextY - y)); x = nextX; y = nextY;
+      if (change < 1e-7) break;
+    }
   }
   return [Number(h.CRPIX1) - 1 + x, Number(h.CRPIX2) - 1 + y];
 }
@@ -183,7 +207,7 @@ export function cropImage(image, bounds) {
     if (flags) flags.set(image.flags.subarray(start, start + width), y * width);
   }
   const header = { ...image.header, NAXIS1: width, NAXIS2: height, CRPIX1: Number(image.header.CRPIX1) - x0, CRPIX2: Number(image.header.CRPIX2) - y0 };
-  return { values, flags, width, height, header, matrix: matrixFor(header), sourceX: (image.sourceX || 0) + x0, sourceY: (image.sourceY || 0) + y0 };
+  return { values, flags, width, height, header, matrix: matrixFor(header, { allowSin: image.matrix?.projection === 'SIN' }), ...(image.worldFrame ? { worldFrame: image.worldFrame } : {}), sourceX: (image.sourceX || 0) + x0, sourceY: (image.sourceY || 0) + y0 };
 }
 
 export function projectImage(image, target, settings, grid = skyGrid(target, settings.fovArcmin)) {

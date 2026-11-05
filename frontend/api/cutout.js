@@ -41,7 +41,7 @@ export function validateCutout(params) {
 
 const tooLarge = () => new CutoutError('This cutout exceeds the 24 MiB limit. Choose a smaller field of view.', 413);
 
-export function createCutoutHandler(fetchImpl = fetch, { gate = cutoutGate, cleanup = clearLegacyCutoutCache, timeoutMs = 90000 } = {}) {
+export function createCutoutHandler(fetchImpl = fetch, { gate = cutoutGate, cleanup = clearLegacyCutoutCache, timeoutMs = 90000, validate = validateCutout, queryExtras = {}, fetchOptions = {} } = {}) {
   return async function handler(req, res) {
     if (req.method !== 'GET') { res.setHeader('Allow', 'GET'); respond(res, 405, { error: 'Use GET to retrieve an image cutout.' }); return; }
     let release, reader, timer;
@@ -54,7 +54,7 @@ export function createCutoutHandler(fetchImpl = fetch, { gate = cutoutGate, clea
     res.once('close', disconnect);
     controller.signal.addEventListener('abort', cancel, { once: true });
     try {
-      const input = validateCutout(new URL(req.url, 'http://localhost').searchParams);
+      const input = validate(new URL(req.url, 'http://localhost').searchParams);
       release = gate.acquire();
       timer = setTimeout(() => controller.abort(new CutoutError('IRSA took too long to return this cutout. Try again or choose a smaller field of view.', 504)), timeoutMs);
       await cleanup();
@@ -63,12 +63,12 @@ export function createCutoutHandler(fetchImpl = fetch, { gate = cutoutGate, clea
       // interpolation/inspection neighbours. The browser crops both transports
       // to one deterministic footprint before estimating the background.
       const cutoutSize = input.aligned ? Math.min(300, input.fovArcmin * Math.SQRT2 + 1) : input.fovArcmin;
-      target.search = new URLSearchParams({ center: `${input.raDeg},${input.decDeg}`, size: `${cutoutSize}arcmin` }).toString();
+      target.search = new URLSearchParams({ center: `${input.raDeg},${input.decDeg}`, size: `${cutoutSize}arcmin`, ...queryExtras }).toString();
       let response;
       for (let attempt = 0; attempt < 3; attempt++) {
         controller.signal.throwIfAborted();
         try {
-          response = await fetchImpl(target, { headers: { Accept: 'application/fits, application/octet-stream' }, signal: controller.signal });
+          response = await fetchImpl(target, { ...fetchOptions, headers: { Accept: 'application/fits, application/octet-stream' }, signal: controller.signal });
         } catch (error) {
           if (controller.signal.aborted || attempt === 2) throw error;
           await delay(400 * (attempt + 1), undefined, { signal: controller.signal });

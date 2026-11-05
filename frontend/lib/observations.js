@@ -68,7 +68,7 @@ export function buildQuery(search, { collections: available = COLLECTIONS } = {}
 }
 
 // RFC 4180 quoted fields, embedded line breaks, empty cells, BOM and CRLF.
-export function parseCsv(text) {
+export function parseCsv(text, requiredHeader = 'obs_id') {
   const rows = []; let row = [], i = 0;
   text = text.replace(/^\uFEFF/, '');
   while (i < text.length) {
@@ -104,7 +104,7 @@ export function parseCsv(text) {
   }
   if (row.some(value => value !== '')) rows.push(row);
   const headers = rows.shift();
-  if (!headers?.includes('obs_id')) throw new SearchError('IRSA did not return the expected observation table. Please retry.');
+  if (!headers?.includes(requiredHeader) || new Set(headers).size !== headers.length) throw new SearchError('The archive did not return the expected table. Please retry.');
   return rows.map(values => {
     if (values.length !== headers.length) throw new SearchError('IRSA returned an incomplete observation row. Please retry.');
     return Object.fromEntries(headers.map((header, i) => [header, values[i]]));
