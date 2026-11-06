@@ -27,6 +27,38 @@
 }
 
 .flight-dialog::backdrop { background: #030612; }
+.inspection-dialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(170px, 1fr) auto;
+  overflow: auto;
+}
+.inspection-header, .inspection-controls {
+  padding: .65rem clamp(.75rem, 2vw, 1.5rem);
+  background: #101a2a;
+}
+.inspection-header, .inspection-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem .65rem;
+}
+.inspection-header { justify-content: space-between; }
+.inspection-header h2 { margin: 0; font-size: clamp(1rem, 3vw, 1.35rem); }
+.inspection-header p, .inspection-controls p { margin: .25rem 0 0; }
+.inspection-header p, .inspection-controls p, .inspection-controls span, .inspection-controls label {
+  color: #c3d9ea;
+  font-size: .85rem;
+}
+.inspection-controls > .inspection-row + .inspection-row { margin-top: .4rem; }
+.inspection-controls label { display: inline-flex; align-items: center; gap: .35rem; }
+.inspection-controls select { max-width: min(15rem, 70vw); }
+.inspection-controls input[type="range"] { width: clamp(5rem, 24vw, 18rem); }
+.inspection-controls [hidden] { display: none; }
+.inspection-controls button:disabled, .inspection-controls select:disabled { opacity: .5; }
+.inspection-controls .inspection-caption { color: #f0f8ff; }
+.inspection-viewport { position: relative; min-height: 0; }
+.inspection-viewport .flight-view { cursor: crosshair; touch-action: manipulation; }
+
 .flight-shell { position: relative; width: 100%; height: 100%; isolation: isolate; }
 .flight-view {
   position: absolute;

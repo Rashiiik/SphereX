@@ -17,7 +17,7 @@ function starColor(star) {
   return white.lerp(new THREE.Color(tint < 0 ? 0xff7849 : 0x91c5ff), Math.min(.85, Math.abs(tint)));
 }
 
-function buildBackdrop() {
+export function buildBackdrop() {
   const material = new THREE.ShaderMaterial({
     uniforms: {
       sky: { value: null }, forward: { value: new THREE.Vector3(1, 0, 0) },
@@ -72,7 +72,7 @@ const portalFragment = [
   'gl_FragColor=vec4((vec3(.018,.026,.08)+light*fog)*strength,1.); }'
 ].join('\n');
 
-function buildShip() {
+export function buildShip() {
   const ship = new THREE.Group();
   const hull = new THREE.MeshStandardMaterial({ color: 0xa8b6be, metalness: .28, roughness: .45 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x2c3742, metalness: .25, roughness: .56 });
@@ -128,7 +128,7 @@ function buildShip() {
   return { ship, flames };
 }
 
-function disposal(object) {
+export function disposal(object) {
   const resources = new Set();
   object.traverse(node => {
     if (node.geometry) resources.add(node.geometry);

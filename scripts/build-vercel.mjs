@@ -10,6 +10,7 @@ const publicFiles = ['index.html', 'comet-benchmark.js', 'comet-benchmark.json',
 publicFiles.push('moving-target.js', 'moving-worker.js', 'lib/moving-view.js', 'lib/moving-stack.js', 'lib/moving-psf.js',
   'lib/wavelength.js', 'lib/comet-native-fit.js', 'lib/comet-profile.js');
 publicFiles.push('flight-ui.js', 'flight-scene.js', 'flight-data.js', 'flight.css', 'flight-star-map.jpg');
+publicFiles.push('flight-inspection.js', 'flight-inspection-scene.js', 'flight-evidence.js');
 await mkdir(path.join(output, 'static'), { recursive: true });
 for (const file of publicFiles) {
   const destination = path.join(output, 'static', file);

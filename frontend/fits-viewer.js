@@ -4,7 +4,7 @@ import { FLAG_CATEGORIES, MASKED_FLAG_BITS, QUALITY_FLAGS } from './lib/pixel-qu
 import { matrixFor, projectSkyToPixel, projectionKey } from './lib/fits-engine.js';
 import { imagePipeline } from './image-pipeline.js';
 import { ByteCache, assertStackBudget } from './lib/image-resources.js';
-import { observationKey } from './timelapse-core.js';
+import { frameTime, observationKey } from './timelapse-core.js';
 import { exposureCenter, presetMotion } from './presets.js';
 
 const canvas = document.getElementById('sky-canvas');
@@ -811,16 +811,42 @@ export function flightViewerSnapshot() {
   };
 }
 
+function verificationSnapshot() {
+  const selected = committedFlightImage?.observation;
+  const detector = Number(timelineFrames[0]?.detector ?? selected?.detector ?? settings.band ?? 1);
+  const frames = timelineFrames.filter(frame => Number(frame.detector) === detector && frameTime(frame) > 0);
+  if (!frames.length && selected?.accessUrl && frameTime(selected) > 0) frames.push(selected);
+  const center = presetMotion(target) && (selected || frames.length)
+    ? exposureCenter(target, selected || frames.at(-1)) : target;
+  return {
+    field: { raDeg: center.raDeg, decDeg: center.decDeg, name: document.getElementById('object-name').textContent },
+    fovArcmin: settings.fovArcmin, detector, frames, selectedFrame: selected || activeTimelineFrame, marker: markedSource
+  };
+}
+
 const flightButton = document.getElementById('explore-3d');
 if (flightButton?.dataset?.flightEnabled === 'true' && !document.documentElement.classList.contains('is-embed')) {
+  async function openCatalog() {
+    try {
+      const { openFlight } = await import('./flight-ui.js');
+      openFlight(flightViewerSnapshot(), flightButton);
+    } catch (error) {
+      cards(error.message || 'Catalog flight could not load.');
+      status.hidden = false;
+    }
+  }
+  flightButton.addEventListener('sky:flight-unavailable', event => {
+    cards(event.detail);
+    status.hidden = false;
+  });
   flightButton.hidden = false;
   flightButton.addEventListener('click', async () => {
     flightButton.disabled = true;
     flightButton.setAttribute('aria-busy', 'true');
     flightButton.textContent = 'Opening 3D…';
     try {
-      const { openFlight } = await import('./flight-ui.js');
-      openFlight(flightViewerSnapshot(), flightButton);
+      const { openInspection } = await import('./flight-inspection.js');
+      openInspection(verificationSnapshot(), flightButton, openCatalog);
     } catch (error) {
       const notice = document.createElement('dialog');
       notice.setAttribute('aria-label', '3D explorer unavailable');
