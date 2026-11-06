@@ -86,6 +86,7 @@ function renderResults() {
   $('observation-results').hidden = false;
   $('results-summary').textContent = `${result.count.toLocaleString()} detector images loaded · ${new Set(result.observations.map(o => o.observationId)).size.toLocaleString()} pointings${result.nextCursor ? ' · more available' : ''}`;
   $('load-more-observations').hidden = !result.nextCursor; $('load-more-observations').disabled = false; $('load-more-observations').textContent = 'Load more observations ↓';
+  $('archive-more-note').hidden = !result.nextCursor;
   const indexed = result.source.kind === 'scheduled-index';
   $('archive-mode-label').textContent = sourceLabel(result);
   $('results-provenance').textContent = `Source: ${result.source.name} · ${indexed ? 'Preset index checked' : 'Retrieved'} ${formatTime(result.source.retrievedAt)}${!indexed && result.cached ? ' · Cached (up to 5 minutes)' : ''} · ${result.duplicatesRemoved} duplicate / older products removed.`;
@@ -123,10 +124,6 @@ function renderResults() {
     }
     $('detector-summary').append(card);
   }
-  const coverageNote = make('p', result.nextCursor
-    ? 'Counts and ranges summarize products loaded so far; more archive results remain. Load more to update coverage.'
-    : 'Coverage reflects the loaded archive products. Wavelength bounds are product ranges, not the exact wavelength at each pixel.', 'coverage-note');
-  $('detector-summary').append(coverageNote);
   $('results-warnings').replaceChildren();
   for (const warning of result.warnings || []) $('results-warnings').append(make('p', warning));
   renderRows();

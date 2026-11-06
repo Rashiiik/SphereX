@@ -1,10 +1,11 @@
-import { createWorkGate } from './resources.js';
+import { createSearchResources, createWorkGate } from './resources.js';
 import { matrixFor, parseHeader, projectSkyToPixel, skyGrid } from './fits-engine.js';
 
 const gaiaUrl = 'https://irsa.ipac.caltech.edu/TAP/sync';
 const ps1 = 'https://ps1images.stsci.edu/cgi-bin/';
 const maxStars = 2000;
 const fields = ['source_id', 'ra', 'dec', 'ref_epoch', 'pmra', 'pmdec', 'parallax', 'parallax_error', 'phot_g_mean_mag', 'ruwe'];
+const optionalFields = ['bp_rp', 'teff_gspphot'];
 
 class ArchiveError extends Error {
   constructor(status, message) { super(message); this.status = status; }
@@ -68,7 +69,7 @@ function decodeGaia(csv) {
   const stars = [];
   for (const line of lines) {
     const values = line.replace(/"/g, '').split(',');
-    const row = Object.fromEntries(fields.map(field => {
+    const row = Object.fromEntries([...fields, ...optionalFields].map(field => {
       const value = values[columns.indexOf(field)]?.trim();
       return [field, field === 'source_id' ? value : value && Number.isFinite(Number(value)) ? Number(value) : null];
     }));
@@ -78,13 +79,32 @@ function decodeGaia(csv) {
 }
 
 async function starsFromArchive({ raDeg, decDeg, size }, signal, fetchImpl) {
-  const query = 'SELECT TOP 2001 ' + fields.join(', ') + ' FROM gaia_dr3_source '
+  const query = 'SELECT TOP 2001 ' + [...fields, ...optionalFields].join(', ') + ' FROM gaia_dr3_source '
     + 'WHERE CONTAINS(POINT(ra, dec), CIRCLE(' + [raDeg, decDeg, size].join(', ') + '))=1 '
     + 'AND phot_g_mean_mag IS NOT NULL ORDER BY phot_g_mean_mag, source_id';
   const response = await archiveFetch(fetchImpl, gaiaUrl, signal, {
     method: 'POST', body: new URLSearchParams({ REQUEST: 'doQuery', LANG: 'ADQL', FORMAT: 'csv', QUERY: query })
   });
   return decodeGaia(new TextDecoder().decode(await readBounded(response, 1024 * 1024, signal)));
+}
+
+async function profileFromArchive(sourceId, signal, fetchImpl) {
+  const query = 'SELECT source_id, radius_gspphot FROM gaiadr3.astrophysical_parameters WHERE source_id = ' + sourceId;
+  const url = new URL('https://gaia.aip.de/tap/sync');
+  url.search = new URLSearchParams({ REQUEST: 'doQuery', LANG: 'ADQL', FORMAT: 'votable', QUERY: query });
+  const response = await archiveFetch(fetchImpl, url, signal);
+  const body = new TextDecoder().decode(await readBounded(response, 8192, signal));
+  const table = /<TABLEDATA(?:\s*\/>|>([\s\S]*?)<\/TABLEDATA>)/i.exec(body);
+  if (!table || !/<INFO\s+name="QUERY_STATUS"\s+value="OK"/i.test(body)
+    || !/<FIELD\s+name="source_id"[\s\S]*?<FIELD\s+name="radius_gspphot"/i.test(body)) {
+    throw new ArchiveError(502, 'Gaia returned an unexpected stellar profile.');
+  }
+  const rows = table[1]?.trim() ?? '';
+  const row = /<TR>\s*<TD>\s*(\d+)\s*<\/TD>\s*(?:<TD>\s*([^<]*?)\s*<\/TD>|<TD\s*\/>)\s*<\/TR>/i.exec(rows);
+  if (rows && row?.[1] !== sourceId) throw new ArchiveError(502, 'Gaia returned a profile for a different source.');
+  const radius = row?.[2];
+  const value = Number(radius);
+  return { sourceId, radiusSolar: Number.isFinite(value) && value > 0 ? value : null };
 }
 
 function opticalFilename(table) {
@@ -152,7 +172,9 @@ async function opticalFromArchive({ raDeg, decDeg, size }, signal, fetchImpl) {
 
 export function createFlightArchiveHandler(kind, fetchImpl = fetch, gate = createWorkGate()) {
   const gaia = kind === 'stars';
+  const profile = kind === 'profile';
   const load = gaia ? starsFromArchive : opticalFromArchive;
+  const cache = profile && createSearchResources({ maxEntries: 128, maxBytes: 32768, gate });
   return async (req, res) => {
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -164,18 +186,32 @@ export function createFlightArchiveHandler(kind, fetchImpl = fetch, gate = creat
       return;
     }
     const controller = new AbortController();
-    const timeout = AbortSignal.timeout(25000);
+    const timeout = AbortSignal.timeout(profile ? 8000 : 25000);
     const signal = AbortSignal.any([controller.signal, timeout]);
     const disconnect = () => controller.abort();
     res.once('close', disconnect);
     let release;
     try {
       const params = new URL(req.url, 'http://localhost').searchParams;
-      const raDeg = number(params, 'raDeg', 0, 360);
-      const decDeg = number(params, 'decDeg', -90, 90);
-      const size = gaia ? number(params, 'radiusDeg', 0.1, 4) : number(params, 'fovArcmin', 1, 16);
-      release = gate.acquire();
-      const data = await load({ raDeg, decDeg, size }, signal, fetchImpl);
+      let data;
+      if (profile) {
+        const [sourceId, duplicate] = params.getAll('sourceId');
+        if (duplicate !== undefined || !/^[1-9]\d{0,18}$/.test(sourceId || '') || BigInt(sourceId) > 9223372036854775807n) {
+          throw new ArchiveError(400, 'Enter a Gaia DR3 source ID.');
+        }
+        data = cache.get(sourceId, Date.now());
+        if (!data) {
+          release = cache.gate.acquire();
+          data = await profileFromArchive(sourceId, signal, fetchImpl);
+          cache.set(sourceId, data, Date.now() + 3600000, Date.now());
+        }
+      } else {
+        const raDeg = number(params, 'raDeg', 0, 360);
+        const decDeg = number(params, 'decDeg', -90, 90);
+        const size = gaia ? number(params, 'radiusDeg', 0.1, 4) : number(params, 'fovArcmin', 1, 16);
+        release = gate.acquire();
+        data = await load({ raDeg, decDeg, size }, signal, fetchImpl);
+      }
       if (!res.destroyed) {
         res.setHeader('Cache-Control', 'public, max-age=600, s-maxage=3600');
         res.end(JSON.stringify(data));

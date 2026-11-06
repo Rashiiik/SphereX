@@ -147,7 +147,7 @@ footer p,footer>span{font-size:15px;color:#59695e}
 .detector-coverage-card p,.detector-coverage-card small{margin:0;color:#536354}
 .detector-coverage-card small{font-size:12px}
 .detector-stack-button{align-self:flex-start;margin-top:4px}
-.coverage-note{grid-column:1/-1;margin:0;color:#5b695c;font-size:13px;line-height:1.5}
+.archive-more-note{margin-inline-start:8px;color:#5b695c;font-size:13px;line-height:1.5}
 @media(max-width:760px){.detector-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .empty-count{background:#f6f7f4;color:#65715f;border-color:#e0e5d9}
 .results-provenance{font-size:14px;color:#59695e;line-height:1.8}

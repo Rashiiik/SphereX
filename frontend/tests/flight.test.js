@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import test from 'node:test';
-import { positionAt, prepareStars, starDistance } from '../flight-data.js';
+import { positionAt, prepareStars, shipCoordinates, starDistance } from '../flight-data.js';
 import { createFlightArchiveHandler, projectOpticalFits } from '../lib/flight-archive.js';
 
 const example = { source_id: '6999999999999999999', ra: 359.9999, dec: 0, ref_epoch: 2016, pmra: 1000, pmdec: 0,
@@ -32,6 +32,20 @@ test('flight stars have distance-scaled depth and no fabricated distances', () =
   assert.equal(stack.stars[0].position.epoch, 2016);
 });
 
+test('ship coordinates invert the star frame and update with lateral and radial travel', () => {
+  const target = { raDeg: 359.9, decDeg: 72 };
+  const row = { ...example, ra: .1, dec: 72.2 };
+  const { flyable: [star], originDistance } = prepareStars([row], target, null);
+  const sky = shipCoordinates(target, originDistance, star.xyz);
+  assert.ok(Math.abs(sky.raDeg - row.ra) < 1e-9);
+  assert.ok(Math.abs(sky.decDeg - row.dec) < 1e-9);
+  assert.ok(Math.abs(sky.distance - 125) < 1e-9);
+  const moved = shipCoordinates(target, originDistance, [star.xyz[0] + 1, star.xyz[1], star.xyz[2] - 1]);
+  assert.ok(Math.abs(moved.raDeg - sky.raDeg) > .1);
+  assert.ok(moved.distance > sky.distance);
+  assert.equal(shipCoordinates(skyCenter, 125, [0, 0, 125]), null);
+});
+
 function responseRecorder() {
   const response = new EventEmitter();
   response.statusCode = 200;
@@ -59,6 +73,26 @@ test('Gaia proxy validates positions, preserves exact IDs, and preserves missing
   assert.equal(good.statusCode, 200);
   assert.equal(good.body.stars[0].source_id, example.source_id);
   assert.equal(good.body.stars[0].pmra, null);
+});
+
+test('stellar profile lookup validates string IDs and caches Gaia radius estimates', async () => {
+  let calls = 0;
+  const handler = createFlightArchiveHandler('profile', async url => {
+    calls++;
+    assert.match(url.searchParams.get('QUERY'), /WHERE source_id = 6999999999999999999$/);
+    return new Response('<VOTABLE><INFO name="QUERY_STATUS" value="OK"/><TABLE>'
+      + '<FIELD name="source_id"/><FIELD name="radius_gspphot"/><TABLEDATA><TR><TD>'
+      + example.source_id + '</TD><TD>1.2</TD></TR></TABLEDATA></TABLE></VOTABLE>');
+  });
+  const invalid = responseRecorder();
+  await handler({ method: 'GET', url: '/api/flight-star-profile?sourceId=9223372036854775808' }, invalid);
+  assert.equal(invalid.statusCode, 400);
+  for (let i = 0; i < 2; i++) {
+    const response = responseRecorder();
+    await handler({ method: 'GET', url: '/api/flight-star-profile?sourceId=' + example.source_id }, response);
+    assert.deepEqual(response.body, { sourceId: example.source_id, radiusSolar: 1.2 });
+  }
+  assert.equal(calls, 1);
 });
 
 test('optical FITS projection is north-up, east-left and keeps uncovered pixels transparent', () => {

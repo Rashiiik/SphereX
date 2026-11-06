@@ -1,7 +1,7 @@
 import { parseCoordinate } from './coordinates.js';
 import { presets } from './presets.js';
 import { skyToCanvas } from './sky-projection.js';
-import { loadDestination, loadInfrared, loadOptical, pleiades, prepareStars } from './flight-data.js';
+import { loadDestination, loadInfrared, loadOptical, loadStarProfile, pleiades, prepareStars, shipCoordinates } from './flight-data.js';
 import { FlightScene } from './flight-scene.js';
 
 const markup = '<div class="flight-shell">'
@@ -10,6 +10,9 @@ const markup = '<div class="flight-shell">'
   + '<div class="flight-actions"><button data-ui="sound" aria-pressed="false">Sound off</button>'
   + '<button data-ui="exit" autofocus>Return to image viewer</button></div></header>'
   + '<div class="flight-status" data-ui="status" role="status" aria-live="polite"></div>'
+  + '<div class="flight-position" data-ui="ship-position" aria-label="Live simulated ship coordinates" hidden><strong>Ship position</strong>'
+  + '<span data-ui="ship-sky"></span><span data-ui="ship-local"></span></div>'
+  + '<a class="flight-sky-credit" href="https://svs.gsfc.nasa.gov/4851/" target="_blank" rel="noopener noreferrer">Distant sky · NASA Goddard SVS</a>'
   + '<div class="flight-surveys" data-ui="surveys" hidden><div class="flight-plates" data-ui="plates">'
   + '<canvas data-ui="chart" aria-label="Earth-view Gaia positions"></canvas></div>'
   + '<label data-ui="blend-row" hidden>Infrared <input data-ui="blend" type="range" min="0" max="100" value="0" aria-label="Infrared and optical blend"> Optical</label>'
@@ -17,6 +20,7 @@ const markup = '<div class="flight-shell">'
   + '<div class="flight-card" data-ui="hint" hidden><p>Fly with WASD or the direction arrows. Drag or use IJKL to look around. Select a star for its details.</p>'
   + '<button data-ui="dismiss">Got it</button></div>'
   + '<div class="flight-card flight-star" data-ui="star" hidden><strong data-ui="star-title"></strong><p data-ui="star-details"></p>'
+  + '<button class="flight-primary" data-ui="approach" hidden>Approach</button> '
   + '<button data-ui="clear-star" hidden>Close details</button></div>'
   + '<div class="flight-overlay-actions" data-ui="travel-actions"><button data-ui="skip">Skip animation</button>'
   + '<button data-ui="cancel" hidden>Cancel jump</button><button data-ui="retry" hidden>Retry destination</button>'
@@ -28,6 +32,7 @@ const markup = '<div class="flight-shell">'
   + '<button data-direction="right" aria-label="Strafe right">→</button></div>'
   + '<div class="flight-nav"><label class="flight-star-list">Inspect a star <select data-ui="star-list"></select></label>'
   + '<button data-ui="earth" aria-pressed="false">Earth view</button><button data-ui="recenter">Recenter camera</button>'
+  + '<button data-ui="look-back" aria-pressed="false">Look back</button><button data-ui="return-cruise" hidden>Return to cruise</button>'
   + '<button class="flight-primary" data-ui="jump">Hyperjump</button></div></div>'
   + '<form class="flight-jump-panel" data-ui="jump-panel" aria-labelledby="flight-jump-title" hidden>'
   + '<h3 id="flight-jump-title">Set hyperjump destination</h3>'
@@ -131,6 +136,7 @@ export function openFlight(launch, trigger) {
   let scene, active, attempted, imageFallback, operation, layerRetry, pausedForFlight = false;
   let mode = 'launch', menu = false, earth = false, frame = 0, last = 0, visualTime = 0, flightStarted = 0;
   let pinned = null, shownStar = null, chartStars = [], starUpdate = 0;
+  let profile, lastPositionUpdate = -Infinity;
   let muted = !loadSetting('sound'), soundAvailable = true;
   const keys = new Set(), buttons = new Map(), pointers = new Map();
 
@@ -149,6 +155,7 @@ export function openFlight(launch, trigger) {
     if (events.signal.aborted) return;
     operation?.controller.abort();
     layerRetry?.abort();
+    profile?.controller.abort();
     events.abort();
     cancelAnimationFrame(frame);
     scene?.dispose();
@@ -177,6 +184,7 @@ export function openFlight(launch, trigger) {
     shownStar = candidate;
     ui.star.hidden = !candidate;
     ui['clear-star'].hidden = !pinned;
+    refreshApproach();
     if (!candidate) return;
     ui['star-title'].textContent = 'Gaia DR3 ' + candidate.source_id;
     const mag = Number.isFinite(candidate.phot_g_mean_mag) ? 'G ' + candidate.phot_g_mean_mag.toFixed(2) + ' mag' : 'Brightness unavailable';
@@ -184,7 +192,88 @@ export function openFlight(launch, trigger) {
     const { position } = candidate;
     const label = position.propagated ? 'Position estimated for exposure · ' : 'Gaia catalog epoch · ';
     const epoch = Number.isFinite(position.epoch) ? position.epoch.toFixed(2) : 'unavailable';
-    ui['star-details'].textContent = mag + ' · ' + distance + ' · ' + label + epoch;
+    const temperature = Number.isFinite(candidate.teff_gspphot) ? ' · ' + Math.round(candidate.teff_gspphot) + ' K estimate' : '';
+    const close = scene?.closeFlight?.star.source_id === candidate.source_id ? scene.closeFlight : null;
+    const size = close ? close.radiusSolar ? ' · estimated radius ' + close.radiusSolar.toPrecision(3) + ' R☉' : ' · illustrative size' : '';
+    ui['star-details'].textContent = mag + ' · ' + distance + ' · ' + label + epoch + temperature + size;
+  }
+
+  function refreshApproach() {
+    ui['clear-star'].hidden = !pinned || Boolean(scene?.approach);
+    ui.approach.hidden = !pinned || earth || mode !== 'flight' || Boolean(scene?.closeFlight);
+    ui.approach.disabled = !scene?.approach && !pinned?.xyz;
+    ui.approach.textContent = scene?.approach ? 'Cancel approach' : pinned?.xyz ? 'Approach' : 'Approach unavailable · no usable distance';
+  }
+
+  function refreshNavigation() {
+    ui['look-back'].setAttribute('aria-pressed', String(Boolean(scene?.lookingBack)));
+    ui['look-back'].textContent = scene?.lookingBack ? 'Look forward' : 'Look back';
+    ui['look-back'].hidden = mode === 'images' || earth || Boolean(scene?.approach);
+    ui['return-cruise'].hidden = !scene?.closeFlight;
+    ui.earth.hidden = mode === 'images' || Boolean(scene?.closeFlight || scene?.approach);
+    ui['star-list'].disabled = !active?.stars.length || Boolean(scene?.closeFlight || scene?.approach);
+    ui['star-list'].closest('label').hidden = Boolean(scene?.closeFlight);
+    refreshApproach();
+  }
+
+  function clearProfile() {
+    profile?.controller.abort();
+    profile = null;
+  }
+
+  function cancelApproach(announce = true) {
+    if (!scene?.approach) return;
+    scene.cancelApproach();
+    clearProfile();
+    refreshNavigation();
+    if (announce) ui.status.textContent = 'Approach canceled · manual flight';
+  }
+
+  function startApproach() {
+    if (scene.approach) { cancelApproach(); return; }
+    if (!isFlying() || !pinned?.xyz || scene.closeFlight) return;
+    const star = pinned;
+    clearInput();
+    clearProfile();
+    ui.hint.hidden = true;
+    scene.beginApproach(star, reducedMotion.matches);
+    const selected = profile = { sourceId: star.source_id, controller: new AbortController() };
+    ui.status.textContent = 'Approaching Gaia DR3 ' + star.source_id;
+    refreshNavigation();
+    void loadStarProfile(selected.sourceId, selected.controller.signal).then(data => {
+      if (profile !== selected || data.sourceId !== selected.sourceId) return;
+      selected.radiusSolar = data.radiusSolar;
+      scene.setProfile(selected.sourceId, selected.radiusSolar);
+      if (pinned?.source_id === selected.sourceId) showStar(pinned, true);
+    }).catch(() => { /* Close flight can use an illustrative radius. */ });
+  }
+
+  function returnToCruise() {
+    scene.returnToCruise();
+    clearProfile();
+    showStar(pinned, true);
+    refreshNavigation();
+    ui.status.textContent = 'Manual flight · Gaia star field';
+    ui.recenter.focus();
+  }
+
+  function updatePosition(now) {
+    const visible = isFlying();
+    ui['ship-position'].hidden = !visible;
+    if (!visible || now - lastPositionUpdate < 100) return;
+    lastPositionUpdate = now;
+    const close = scene.closeFlight;
+    const { local, cruise, radiusSolar, remaining } = scene.position();
+    const sky = shipCoordinates(active.target, active.originDistance, cruise);
+    ui['ship-sky'].textContent = sky
+      ? (close && !radiusSolar ? 'Star reference · ' : 'ICRS · ') + 'RA ' + sky.raDeg.toFixed(5) + '° · Dec ' + sky.decDeg.toFixed(5)
+        + '° · ' + sky.distance.toFixed(3) + ' pc'
+      : 'ICRS direction unavailable at the reference origin';
+    const units = close ? 'model R' : 'pc';
+    const localText = local.map((value, index) => ['X', 'Y', 'Z'][index] + ' ' + value.toFixed(close ? 2 : 4)).join(' · ') + ' ' + units;
+    const distanceText = close ? ' · Altitude ' + (Math.hypot(...local) - 1).toFixed(2) + ' R'
+      : Number.isFinite(remaining) ? ' · ' + remaining.toFixed(3) + ' pc to star' : '';
+    ui['ship-local'].textContent = localText + distanceText;
   }
 
   function surveyVisibility(visible) {
@@ -303,13 +392,15 @@ export function openFlight(launch, trigger) {
   }
 
   function arrived(destination, imagesOnly = false) {
+    clearProfile();
+    scene.returnToCruise();
     active = destination;
     imageFallback = null;
     earth = imagesOnly;
     setMode(imagesOnly ? 'images' : 'flight');
     shell.classList.remove('is-loading', 'flight-transition');
     setLocation(destination.target);
-    if (!imagesOnly) scene.setStars(destination.flyable);
+    if (!imagesOnly) scene.setStars(destination.flyable, destination.target);
     showStar(null, true);
     drawSurvey(destination);
     updateStarList(destination);
@@ -320,6 +411,7 @@ export function openFlight(launch, trigger) {
     ui.recenter.hidden = imagesOnly;
     ui.hud.hidden = false;
     ui['star-list'].disabled = !destination.stars.length;
+    refreshNavigation();
     ui['travel-actions'].hidden = true;
     ui.hint.hidden = imagesOnly || loadSetting('hint');
     reportArrival(destination);
@@ -340,12 +432,14 @@ export function openFlight(launch, trigger) {
     surveyVisibility(earth);
     ui.hint.hidden = earth || loadSetting('hint');
     ui.star.hidden = !pinned;
+    refreshNavigation();
     ui.status.textContent = 'Still at ' + (active.target.name || positionLabel(active.target));
     ui.jump.focus({ preventScroll: true });
   }
 
   async function travel(input, initial = false) {
     if (operation) return;
+    cancelApproach(false);
     layerRetry?.abort();
     const controller = new AbortController();
     const trip = operation = { controller, skip: reducedMotion.matches };
@@ -419,7 +513,7 @@ export function openFlight(launch, trigger) {
   }
 
   function toggleEarth() {
-    if (mode !== 'flight' || !active || menu) return;
+    if (mode !== 'flight' || !active || menu || scene.closeFlight || scene.approach) return;
     earth = !earth;
     clearInput();
     surveyVisibility(earth);
@@ -427,6 +521,7 @@ export function openFlight(launch, trigger) {
     ui.earth.setAttribute('aria-pressed', String(earth));
     ui.earth.textContent = earth ? 'Resume flight' : 'Earth view';
     showStar(null, true);
+    refreshNavigation();
   }
 
   function targetFromMenu() {
@@ -449,6 +544,7 @@ export function openFlight(launch, trigger) {
   }
 
   function showMenu(open) {
+    if (open) cancelApproach();
     menu = open;
     clearInput();
     ui['jump-panel'].hidden = !open;
@@ -470,6 +566,7 @@ export function openFlight(launch, trigger) {
     last = now;
     visualTime += dt;
     const input = moveInput();
+    if (scene.approach && (input.forward || input.strafe)) cancelApproach();
     if (isFlying()) {
       const horizontal = Number(keys.has('KeyL')) - Number(keys.has('KeyJ'));
       const vertical = Number(keys.has('KeyK')) - Number(keys.has('KeyI'));
@@ -478,8 +575,17 @@ export function openFlight(launch, trigger) {
     const cinematic = (mode === 'launch' || mode === 'jump') && !reducedMotion.matches && !operation?.skip;
     const drawMode = mode === 'jump' ? cinematic ? 'jump' : 'still-jump'
       : cinematic && mode === 'launch' ? 'launch' : isFlying() ? 'flight' : 'idle';
-    scene.update(dt, input, drawMode, visualTime, (now - flightStarted) / 1000);
-    sound.volume(!muted && soundAvailable ? cinematic ? .65 : isFlying() ? Math.hypot(input.forward, input.strafe) * .55 : 0 : 0);
+    const arrivedAtStar = scene.update(dt, input, drawMode, visualTime, (now - flightStarted) / 1000);
+    if (arrivedAtStar) {
+      const { star } = scene.closeFlight;
+      scene.setProfile(star.source_id, profile?.radiusSolar);
+      showStar(star, true);
+      refreshNavigation();
+      ui.status.textContent = 'Close flight · Simulated star appearance';
+      ui['return-cruise'].focus({ preventScroll: true });
+    }
+    updatePosition(now);
+    sound.volume(!muted && soundAvailable ? cinematic ? .65 : isFlying() ? (scene.approach ? .6 : Math.hypot(input.forward, input.strafe) * .55) : 0 : 0);
     frame = requestAnimationFrame(animate);
   }
 
@@ -523,6 +629,7 @@ export function openFlight(launch, trigger) {
   on(dialog, 'cancel', event => {
     event.preventDefault();
     if (menu) showMenu(false);
+    else if (scene?.approach) cancelApproach();
     else if (mode === 'jump' || (mode === 'hold' && active)) cancelTravel();
     else close();
   });
@@ -536,10 +643,21 @@ export function openFlight(launch, trigger) {
   });
   on(ui.dismiss, 'click', () => { saveSetting('hint', true); ui.hint.hidden = true; });
   on(ui['clear-star'], 'click', () => showStar(null, true));
+  on(ui.approach, 'click', startApproach);
+  on(ui['return-cruise'], 'click', returnToCruise);
+  on(ui['look-back'], 'click', () => {
+    if (!isFlying() || scene.approach) return;
+    scene.toggleLookBack();
+    refreshNavigation();
+  });
   on(ui.jump, 'click', () => showMenu(true));
   on(ui.back, 'click', () => showMenu(false));
   on(ui.earth, 'click', toggleEarth);
-  on(ui.recenter, 'click', () => scene.recenter());
+  on(ui.recenter, 'click', () => {
+    if (scene.approach) return;
+    scene.recenter();
+    refreshNavigation();
+  });
   on(ui.blend, 'input', updateBlend);
   on(ui.cancel, 'click', cancelTravel);
   on(ui.retry, 'click', () => void travel(attempted, !active));
@@ -633,7 +751,7 @@ export function openFlight(launch, trigger) {
   on(canvas, 'pointerup', event => {
     const pointer = pointers.get(event.pointerId);
     pointers.delete(event.pointerId);
-    if (isFlying() && pointer?.distance < 7) showStar(scene.pick(event), true);
+    if (isFlying() && !scene.approach && pointer?.distance < 7) showStar(scene.pick(event), true);
   });
   on(canvas, 'pointerleave', () => showStar(null));
   on(canvas, 'pointercancel', event => pointers.delete(event.pointerId));

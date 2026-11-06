@@ -104,6 +104,37 @@
   pointer-events: none;
 }
 
+.flight-position {
+  position: absolute;
+  z-index: 3;
+  top: calc(max(.85rem, env(safe-area-inset-top)) + 6.4rem);
+  left: 1rem;
+  max-width: calc(100% - 2rem);
+  border-radius: 8px;
+  padding: .45rem .65rem;
+  background: #030612e8;
+  color: #b4d4eb;
+  font-size: .79rem;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.flight-position strong, .flight-position span { display: block; }
+.flight-position strong { color: #e7f4ff; }
+.flight-sky-credit {
+  position: absolute;
+  z-index: 3;
+  bottom: .2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #c1d7e8;
+  font-size: .67rem;
+  text-decoration: underline;
+  white-space: nowrap;
+}
+.flight-shell.is-earth .flight-sky-credit,
+.flight-shell.is-loading .flight-sky-credit { display: none; }
+
 .flight-dpad {
   display: grid;
   grid-template-columns: repeat(3, 46px);
@@ -216,7 +247,9 @@
   .flight-nav label { flex: 0 0 100%; text-align: right; }
   .flight-nav select { margin-left: auto; }
   .flight-status { top: 5.4rem; left: .55rem; max-width: calc(100% - 1.1rem); }
-  .flight-card.flight-star { top: 9.1rem; right: .55rem; }
+  .flight-position { top: 8.6rem; left: .55rem; max-width: calc(100% - 1.1rem); }
+  .flight-card.flight-star { top: 13.3rem; right: .55rem; }
+  .flight-sky-credit { bottom: .15rem; }
   .flight-card[data-ui="hint"] { bottom: 11.5rem; }
   .flight-plates { width: min(48vh, max(110px, calc(100dvh - 24rem)), 100%); }
   .flight-surveys { padding-bottom: 9.2rem; }

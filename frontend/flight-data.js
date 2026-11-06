@@ -6,7 +6,7 @@ const rad = Math.PI / 180;
 const mas = rad / 3600000;
 export const pleiades = { name: 'Pleiades', raDeg: 56.600833, decDeg: 24.113889 };
 
-function axes(raDeg, decDeg) {
+export function flightAxes(raDeg, decDeg) {
   const ra = raDeg * rad, dec = decDeg * rad;
   const cosRa = Math.cos(ra), sinRa = Math.sin(ra), cosDec = Math.cos(dec), sinDec = Math.sin(dec);
   return {
@@ -17,7 +17,7 @@ function axes(raDeg, decDeg) {
 }
 
 export function positionAt(star, epoch) {
-  const { forward, east, north } = axes(star.ra, star.dec);
+  const { forward, east, north } = flightAxes(star.ra, star.dec);
   const canPropagate = [epoch, star.ref_epoch, star.pmra, star.pmdec].every(Number.isFinite);
   if (!canPropagate) return { raDeg: star.ra, decDeg: star.dec, epoch: star.ref_epoch, propagated: false, direction: forward };
   const years = epoch - star.ref_epoch;
@@ -48,7 +48,7 @@ export function prepareStars(rows, target, infrared) {
     - angularSeparationArcsec(target.raDeg, target.decDeg, b.ra, b.dec));
   const central = nearestDirection.slice(0, 15).map(star => star.distance.parsecs).sort((a, b) => a - b);
   const originDistance = central[Math.floor(central.length / 2)] ?? 0;
-  const { forward, east, north } = axes(target.raDeg, target.decDeg);
+  const { forward, east, north } = flightAxes(target.raDeg, target.decDeg);
   for (const star of flyable) {
     const { direction } = star.position;
     const distance = star.distance.parsecs;
@@ -57,12 +57,26 @@ export function prepareStars(rows, target, infrared) {
   return { stars, flyable, originDistance, epoch };
 }
 
+export const solarRadiusParsecs = 695700 / 3.08567758149e13;
+
+export function shipCoordinates(target, originDistance, [x, y, z]) {
+  const { forward, east, north } = flightAxes(target.raDeg, target.decDeg);
+  const [a, b, c] = forward.map((value, index) => value * (originDistance - z) - x * east[index] + y * north[index]);
+  const distance = Math.hypot(a, b, c);
+  if (!distance) return null;
+  return { raDeg: (Math.atan2(b, a) / rad + 360) % 360, decDeg: Math.atan2(c, Math.hypot(a, b)) / rad, distance };
+}
+
 async function json(path, params, signal) {
   const response = await fetch(path + '?' + new URLSearchParams(params), { signal });
   const data = await response.json();
   if (response.status === 504) throw new DOMException(data.error || 'The survey took too long to respond.', 'TimeoutError');
   if (!response.ok) throw new Error(data.error || 'The survey request failed.');
   return data;
+}
+
+export async function loadStarProfile(sourceId, signal) {
+  return json('/api/flight-star-profile', { sourceId }, signal);
 }
 
 function canvasFor(width, pixels) {
