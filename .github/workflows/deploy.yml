@@ -49,6 +49,9 @@ jobs:
       - name: Install Vercel CLI
         run: npm install --global vercel@65.10.0
 
+      - name: Install project dependencies
+        run: npm ci
+
       - name: Test coordinate and observation metadata handling
         run: node --test frontend/coordinates.test.js frontend/tests/*.test.js
 

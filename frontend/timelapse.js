@@ -411,6 +411,16 @@ function pausePlayback() {
   schedulePrefetch(300);
 }
 
+window.addEventListener('sky:flight-opened', () => {
+  prefetch.paused++;
+  pausePlayback();
+  stopPrefetch();
+});
+window.addEventListener('sky:flight-closed', () => {
+  prefetch.paused = Math.max(0, prefetch.paused - 1);
+  schedulePrefetch(300);
+});
+
 function scheduleNext(delay) {
   clearTimeout(state.timer);
   const token = state.token;

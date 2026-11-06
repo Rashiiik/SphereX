@@ -9,12 +9,19 @@ const publicFiles = ['index.html', 'comet-benchmark.js', 'comet-benchmark.json',
 // Emit Vercel's documented Build Output API, avoiding framework auto-detection.
 publicFiles.push('moving-target.js', 'moving-worker.js', 'lib/moving-view.js', 'lib/moving-stack.js', 'lib/moving-psf.js',
   'lib/wavelength.js', 'lib/comet-native-fit.js', 'lib/comet-profile.js');
+publicFiles.push('flight-ui.js', 'flight-scene.js', 'flight-data.js', 'flight.css');
 await mkdir(path.join(output, 'static'), { recursive: true });
 for (const file of publicFiles) {
   const destination = path.join(output, 'static', file);
   await mkdir(path.dirname(destination), { recursive: true });
   await copyFile(path.join(frontend, file), destination);
 }
+const vendor = path.join(output, 'static', 'vendor');
+await mkdir(vendor, { recursive: true });
+for (const file of ['three.module.js', 'three.core.js']) {
+  await copyFile(path.join(root, 'node_modules', 'three', 'build', file), path.join(vendor, file));
+}
+await copyFile(path.join(root, 'node_modules', 'three', 'LICENSE'), path.join(vendor, 'three-LICENSE.txt'));
 for (const [name, maxDuration] of [['observations', 120], ['moving-observations', 120], ['observation-quality', 30], ['pixel-quality', 10], ['index-status', 10], ['cutout', 120], ['resolve-object', 15]]) {
   const directory = path.join(output, 'functions', 'api', `${name}.func`);
   await mkdir(path.join(directory, 'api'), { recursive: true });
@@ -37,5 +44,16 @@ for (const [name, maxDuration] of [['observations', 120], ['moving-observations'
   await writeFile(path.join(directory, 'package.json'), JSON.stringify({ type: 'module' }));
   await writeFile(path.join(directory, '.vc-config.json'), JSON.stringify({ runtime: 'nodejs24.x', handler: `api/${name}.js`, launcherType: 'Nodejs', maxDuration }, null, 2));
 }
+for (const name of ['flight-stars', 'flight-optical']) {
+  const directory = path.join(output, 'functions', 'api', name + '.func');
+  await mkdir(path.join(directory, 'api'), { recursive: true });
+  await mkdir(path.join(directory, 'lib'), { recursive: true });
+  await copyFile(path.join(frontend, 'api', name + '.js'), path.join(directory, 'api', name + '.js'));
+  for (const library of ['flight-archive.js', 'resources.js', 'fits-engine.js', 'rice.js', 'background.js', 'pixel-quality.js']) {
+    await copyFile(path.join(frontend, 'lib', library), path.join(directory, 'lib', library));
+  }
+  await writeFile(path.join(directory, 'package.json'), JSON.stringify({ type: 'module' }));
+  await writeFile(path.join(directory, '.vc-config.json'), JSON.stringify({ runtime: 'nodejs24.x', handler: 'api/' + name + '.js', launcherType: 'Nodejs', maxDuration: 30 }, null, 2));
+}
 await writeFile(path.join(output, 'config.json'), JSON.stringify({ version: 3 }, null, 2));
-console.log(`Vercel output ready: ${publicFiles.length} public assets, seven Node.js API functions, and the preset observation index.`);
+console.log(`Vercel output ready: ${publicFiles.length} app assets, Three.js, nine Node.js API functions, and the preset observation index.`);

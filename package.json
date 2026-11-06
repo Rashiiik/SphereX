@@ -5,6 +5,9 @@
   "engines": {
     "node": "24.x"
   },
+  "dependencies": {
+    "three": "0.183.0"
+  },
   "scripts": {
     "update:index": "node scripts/update-observation-index.mjs",
     "build": "node scripts/build-vercel.mjs",

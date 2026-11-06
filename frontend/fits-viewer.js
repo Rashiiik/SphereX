@@ -27,6 +27,7 @@ let dataGeneration = 0;
 let repaintSequence = 0;
 let deepStackScheduled = false;
 let comparisonScale = null;
+let committedFlightImage = null;
 // A marked candidate source is an absolute sky position, so it survives frame
 // changes, band changes and a new search. Only the field of view can move it
 // (partly) out of frame.
@@ -91,6 +92,7 @@ window.addEventListener('sky:viewer-settings-changed', event => {
 });
 
 function resetViewer(message) {
+  committedFlightImage = null;
   displayedCenter = target;
   document.querySelector('.viewer')?.classList.remove('has-image');
   canvas.dataset.deepStack = 'false';
@@ -226,6 +228,7 @@ async function drawImage(image) {
   }
   if (sequence !== activeSequence || repaint !== repaintSequence) return;
   const coverage = paintCanvas(canvas, image);
+  if (committedFlightImage) committedFlightImage.coverage = coverage;
   applyChrome(coverage);
   positionMark();
   return coverage;
@@ -719,6 +722,7 @@ function commitCutout(observation, entry, { announce = true, preview = false } =
   if (canvas.width !== source.width || canvas.height !== source.height) { canvas.width = source.width; canvas.height = source.height; }
   context.drawImage(source, 0, 0);
   displayedCenter = entry.image.pointing || target;
+  committedFlightImage = preview ? null : { observation, stack: entry.image.stackRecord || null, coverage: entry.coverage };
   applyChrome(entry.coverage);
   positionMark();
   const image = entry.image;
@@ -790,6 +794,52 @@ function formatWavelength(observation) {
 }
 
 export function observeCutout(observation) { void showCutout(observation); }
+
+export function flightViewerSnapshot() {
+  const selected = committedFlightImage;
+  let infrared = null;
+  if (selected) {
+    const copy = document.createElement('canvas');
+    copy.width = canvas.width;
+    copy.height = canvas.height;
+    copy.getContext('2d').drawImage(canvas, 0, 0);
+    infrared = { ...selected, canvas: copy, fovArcmin: copy.width * PIXEL_ARCSEC / 60 };
+  }
+  return {
+    target: { ...(selected ? displayedCenter : target), name: document.getElementById('object-name').textContent },
+    fovArcmin: infrared?.fovArcmin || settings.fovArcmin, detector: selected?.observation.detector || settings.band, infrared
+  };
+}
+
+const flightButton = document.getElementById('explore-3d');
+if (flightButton?.dataset?.flightEnabled === 'true' && !document.documentElement.classList.contains('is-embed')) {
+  flightButton.hidden = false;
+  flightButton.addEventListener('click', async () => {
+    flightButton.disabled = true;
+    flightButton.setAttribute('aria-busy', 'true');
+    flightButton.textContent = 'Opening 3D…';
+    try {
+      const { openFlight } = await import('./flight-ui.js');
+      openFlight(flightViewerSnapshot(), flightButton);
+    } catch (error) {
+      const notice = document.createElement('dialog');
+      notice.setAttribute('aria-label', '3D explorer unavailable');
+      notice.textContent = 'The 3D explorer could not load. You can retry or continue with the image viewer. ';
+      const close = document.createElement('button');
+      close.textContent = 'Close';
+      close.onclick = () => notice.close();
+      notice.append(close);
+      (document.fullscreenElement || document.body).append(notice);
+      notice.addEventListener('close', () => { notice.remove(); flightButton.focus(); }, { once: true });
+      notice.showModal();
+      console.warn('Endurance module could not load', error);
+    } finally {
+      flightButton.disabled = false;
+      flightButton.removeAttribute('aria-busy');
+      flightButton.textContent = 'Explore in 3D';
+    }
+  });
+}
 
 document.getElementById('export-sky-png').addEventListener('click', () => {
   if (!activeObservation?.image || !canvas.width) return;

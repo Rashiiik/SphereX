@@ -8,6 +8,7 @@
   <script>if (location.protocol === 'file:') location.replace('http://127.0.0.1:5173/');
     if (/[?&]embed=(1|true)(&|#|$)/.test(location.search) || window.self !== window.top) document.documentElement.classList.add('is-embed');</script>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="flight.css">
 </head>
 <body>
   <header class="site-header">
@@ -52,7 +53,7 @@
         <div id="quality-legend" class="quality-legend" aria-label="Quality flag legend" hidden><span><i style="--flag-colour:#f26e85"></i>Transient / outlier</span><span><i style="--flag-colour:#efaa4f"></i>Detector defect</span><span><i style="--flag-colour:#78b7d1"></i>Correction / persistence</span><span><i style="--flag-colour:#b48ae0"></i>Optical / electronic artifact</span><span><i style="--flag-colour:#a9c981"></i>Caution / informational</span><span><i style="--flag-colour:#f3d365"></i>Missing pixel data</span><span><i style="--flag-colour:#7866a7"></i>Outside detector</span></div>
         <div id="quality-hover-readout" class="quality-hover-readout" role="status" aria-live="off" hidden></div>
         <div class="sky-grid" aria-hidden="true"></div><div id="target-marker" class="target-marker" hidden aria-hidden="true"></div>
-        <div class="canvas-top"><span id="cutout-cache-state" class="cutout-cache-state">No cutout loaded</span><div class="canvas-actions"><button id="export-sky-png" class="canvas-button export-png" type="button" disabled>PNG ↓</button><button id="expand-button" class="canvas-button" aria-label="Expand sky viewer" title="Expand sky viewer">⛶</button></div></div>
+        <div class="canvas-top"><span id="cutout-cache-state" class="cutout-cache-state">No cutout loaded</span><div class="canvas-actions"><button id="explore-3d" class="canvas-button flight-entry" type="button" data-flight-enabled="true" hidden>Explore in 3D</button><button id="export-sky-png" class="canvas-button export-png" type="button" disabled>PNG ↓</button><button id="expand-button" class="canvas-button" aria-label="Expand sky viewer" title="Expand sky viewer">⛶</button></div></div>
         <div class="canvas-bottom"><span id="cutout-caption">Choose an observation to view its cutout</span><span class="compass">N<span>↑</span></span></div>
         <p id="cutout-status" class="cutout-status" role="status" aria-live="polite">Scroll down past the timeline and settings to Find your observations. Choose Details + on a result, then View aligned cutout.</p>
         <div id="source-mark" class="source-mark" hidden><span class="source-mark-ring" aria-hidden="true"></span><span id="source-mark-label" class="source-mark-label"></span></div>
