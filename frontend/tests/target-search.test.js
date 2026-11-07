@@ -63,7 +63,7 @@ function mount({ fetchImpl = async () => json(resolved), initial = {}, page = 'v
   window.self = window.top = window;
   const document = { getElementById: id => elements.get(id) || null, createElement: () => element(), documentElement: element(), querySelectorAll: selector => selector === '[data-target]' ? targets : [] };
   const context = {
-    ...viewerSettings, document, window, location, readSearchEntry, viewerUrl, legacyViewerDestination, parseCoordinate, formatSexagesimal, presets, suggestNames, encodeViewState,
+    ...viewerSettings, mountStarfield: () => {}, document, window, location, readSearchEntry, viewerUrl, legacyViewerDestination, parseCoordinate, formatSexagesimal, presets, suggestNames, encodeViewState,
     initialViewState: { ...decodeViewState(search).state, ...initial }, isEmbedded: false, initialViewIssues: [],
     AbortController, URLSearchParams, URL, clearInterval, setInterval, setTimeout, clearTimeout, Event,
     Worker: class { postMessage(message) { workerMessages.push(message); } terminate() {} },
