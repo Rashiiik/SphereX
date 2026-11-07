@@ -562,6 +562,29 @@ footer p,footer>span{font-size:15px;color:#59695e}
 .home-page :is(.brand-sub,.eyebrow,.coordinate-help,.search-field-label) { color:var(--muted); }
 @media(prefers-reduced-motion:reduce) { .home-page::before,.home-page::after { animation:none; will-change:auto; } }
 
+/* Context overlays have their own canvas; image inspection and exports stay on the FITS canvas. */
+#gaia-canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:3; }
+.cultural-context { margin:24px 0; padding:20px; border:1px solid var(--line); border-radius:12px; background:var(--white); }
+.cultural-context > summary { cursor:pointer; font-size:18px; font-weight:600; }
+.cultural-context[open] > summary { margin-bottom:18px; }
+.cultural-context select { display:block; max-width:100%; margin:8px 0 14px; padding:9px; }
+.culture-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:14px; }
+.culture-card { min-width:0; padding:18px; border:1px solid var(--line); border-radius:10px; overflow-wrap:anywhere; }
+.culture-card h4 { margin:8px 0; font-size:20px; line-height:1.4; }
+.culture-card p { line-height:1.6; }
+.culture-card .eyebrow { font-size:11px; letter-spacing:1px; }
+.culture-card a,.context-source-note a,.gaia-readouts a { text-decoration:underline; text-underline-offset:3px; }
+.culture-card details { font-size:12px; margin:16px 0; }
+.culture-card summary { cursor:pointer; }
+.culture-translation,.context-distance,.context-source-note { color:var(--muted); font-size:13px; }
+.context-coverage { padding:12px; border-left:3px solid var(--coral); font-size:13px; line-height:1.6; }
+.context-coverage:empty { display:none; }
+.gaia-readouts { margin:16px 0; font-size:12px; overflow-wrap:anywhere; line-height:1.6; }
+.gaia-readouts p:empty { display:none; }
+.gaia-source-list { max-height:240px; overflow:auto; padding-left:22px; }
+.gaia-source-list li { padding:5px 0; }
+.is-embed .cultural-context { margin:8px 0; padding:12px; }
+
 /* Display controls beside the image; the panel spans only the image row and scrolls away with it. */
 .viewer-stage { display:flex; align-items:stretch; justify-content:center; gap:24px; min-width:0; }
 .viewer-stage > .viewer-shell { flex:0 1 auto; margin:0; width:min(100% - 304px,880px,calc(100dvh - 160px)); }
