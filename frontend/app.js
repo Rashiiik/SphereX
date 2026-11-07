@@ -20,7 +20,7 @@ let position = {
   frame: 'icrs',
   ...(restoredTargetId ? { targetId: restoredTargetId } : {})
 };
-const defaultSettings = { band: 2, viewMode: 'time-lapse', fovArcmin: 16, maxStackFrames: 80, combineExposures: true, hideBadPixels: true, rejectVisitGlitches: true, qualityOverlay: false, inspectPixels: false, consistentBrightness: true, stretch: 'asinh', colours: 'grayscale', contrast: 65, invert: false, showTargetMarker: true, labelAsteroids: false, asteroidMagnitude: 20 };
+const defaultSettings = { band: 2, viewMode: 'time-lapse', fovArcmin: 16, maxStackFrames: 80, combineExposures: true, hideBadPixels: true, rejectVisitGlitches: true, qualityOverlay: false, inspectPixels: false, consistentBrightness: true, stretch: 'asinh', colours: 'grayscale', contrast: 65, invert: false, showTargetMarker: false, labelAsteroids: false, asteroidMagnitude: 20 };
 let viewerSettings = { ...defaultSettings, band: initialViewState.band, fovArcmin: initialViewState.fovArcmin };
 const ranges = ['0.75 – 1.09', '1.10 – 1.62', '1.63 – 2.41', '2.42 – 3.82', '3.83 – 4.41', '4.42 – 5.00'];
 const signed = n => `${n < 0 ? '' : '+'}${n.toFixed(4)}`;
@@ -86,8 +86,8 @@ const modeDescriptions = {
   'motion-trail': 'Trace how sources move across successive observations.',
   'deep-stack': 'Per-pixel median across up to the selected number of UTC-day frames. Masked, missing and uncovered pixels do not count as zeros.'
 };
-const checkboxes = { 'combine-exposures': 'combineExposures', 'hide-bad-pixels': 'hideBadPixels', 'reject-visit-glitches': 'rejectVisitGlitches', 'consistent-brightness': 'consistentBrightness', 'quality-overlay': 'qualityOverlay', 'inspect-pixels': 'inspectPixels', invert: 'invert', 'crosshair-toggle': 'showTargetMarker', 'label-asteroids': 'labelAsteroids' };
-const selects = { stretch: 'stretch', colours: 'colours', 'asteroid-magnitude': 'asteroidMagnitude' };
+const checkboxes = { 'combine-exposures': 'combineExposures', 'hide-bad-pixels': 'hideBadPixels', 'reject-visit-glitches': 'rejectVisitGlitches', 'consistent-brightness': 'consistentBrightness', 'inspect-pixels': 'inspectPixels', invert: 'invert' };
+const selects = { stretch: 'stretch', colours: 'colours' };
 function emitSettings(source) {
   window.dispatchEvent(new CustomEvent('sky:viewer-settings-changed', { detail: { ...viewerSettings, source } }));
 }
@@ -155,8 +155,7 @@ function restoredTarget() {
   };
 }
 // Publish the initial UI settings, then restore the shared destination, after the
-// other page modules have attached their listeners. A bare page still waits for
-// the visitor to choose a target.
+// other page modules have attached their listeners. A bare page loads the default target.
 window.addEventListener('load', () => {
   emitSettings();
   if (initialEntry.type === 'moving') {
@@ -165,11 +164,16 @@ window.addEventListener('load', () => {
     showPosition(restoredTarget());
   } else if (initialEntry.query) {
     document.getElementById('target-search-form').requestSubmit();
+  } else {
+    selected = 'barnard';
+    position = { ...position, targetId: selected };
+    updateSelection();
+    showPosition(presets.barnard);
   }
 }, { once: true });
 $('expand-button').addEventListener('click', async () => {
   try {
     if (document.fullscreenElement) await document.exitFullscreen();
-    else await document.querySelector('.viewer').requestFullscreen();
+    else await document.querySelector('.viewer-shell').requestFullscreen();
   } catch { $('announcement').textContent = 'Fullscreen is unavailable in this browser.'; }
 });

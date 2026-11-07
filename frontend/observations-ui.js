@@ -29,6 +29,9 @@ window.addEventListener('sky:target-selected', event => {
 });
 function setBusy(busy) {
   $('observations').setAttribute('aria-busy', String(busy));
+  if (busy) $('observation-overview').textContent = 'Searching archive…';
+  else if (searchFailed) $('observation-overview').textContent = $('search-error').textContent || 'Archive search failed. Expand to retry.';
+  else if (!result) $('observation-overview').textContent = $('search-error').hidden ? $('search-status').textContent : $('search-error').textContent;
   $('retry-observations').hidden = busy || !searchFailed;
   $('retry-observations').disabled = busy; $('cancel-search').hidden = !busy;
 }
@@ -109,6 +112,11 @@ $('result-sort').addEventListener('change', () => { page = 0; renderRows(); });
 $('results-previous').addEventListener('click', () => { page--; renderRows(); });
 $('results-next').addEventListener('click', () => { page++; renderRows(); });
 function renderResults() {
+  const dates = result.observations.map(item => item.observedStartUtc?.slice(0, 10)).filter(Boolean).sort();
+  const detectors = [...new Set(result.observations.map(item => 'D' + item.detector))].sort();
+  $('observation-overview').textContent = result.count
+    ? result.count.toLocaleString() + ' images · ' + detectors.join(', ') + (dates.length ? ' · ' + dates[0] + '–' + dates.at(-1) + ' UTC' : '')
+    : 'No observations match these filters.';
   $('observation-results').hidden = false;
   $('results-summary').textContent = `${result.count.toLocaleString()} detector images loaded · ${new Set(result.observations.map(o => o.observationId)).size.toLocaleString()} pointings${result.nextCursor ? ' · more available' : ''}`;
   $('load-more-observations').hidden = !result.nextCursor; $('load-more-observations').disabled = false; $('load-more-observations').textContent = 'Load more observations ↓';
@@ -150,7 +158,7 @@ function renderResults() {
     $('detector-summary').append(card);
   }
   $('results-warnings').replaceChildren();
-  for (const warning of result.warnings || []) $('results-warnings').append(make('p', warning));
+  for (const warning of (result.warnings || []).filter(text => !text.startsWith('Wavelength bounds describe each image'))) $('results-warnings').append(make('p', warning));
   renderRows();
 }
 $('load-more-observations').addEventListener('click', async () => {

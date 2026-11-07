@@ -39,12 +39,9 @@
           <label class="sidebar-field" for="colours">Colours<select id="colours"><option value="grayscale">Grayscale</option><option value="inferno">Inferno</option><option value="viridis">Viridis</option><option value="magma">Magma</option></select></label>
           <label class="sidebar-range" for="contrast">Contrast <output id="contrast-value" for="contrast">65%</output></label><input id="contrast" class="range" type="range" min="10" max="100" value="65">
           <div class="setting-check" data-tooltip="Uses one shared display scale across frames. The first displayed frame sets the limits."><label class="check-row"><input id="consistent-brightness" type="checkbox" checked><span>Consistent brightness</span></label><button class="setting-help" type="button" aria-label="About Consistent brightness" aria-controls="settings-tooltip" aria-expanded="false">ⓘ</button></div>
-<div class="setting-check" data-tooltip="Colours identify transient, detector, correction, artifact, missing, and uncovered pixels."><label class="check-row"><input id="quality-overlay" type="checkbox"><span>Show quality flags</span></label><button class="setting-help" type="button" aria-label="About Show quality flags" aria-controls="settings-tooltip" aria-expanded="false">ⓘ</button></div>
+
 <div class="setting-check" data-tooltip="Click the image to inspect flags and same-observation transient checks."><label class="check-row"><input id="inspect-pixels" type="checkbox"><span>Inspect pixel quality</span></label><button class="setting-help" type="button" aria-label="About Inspect pixel quality" aria-controls="settings-tooltip" aria-expanded="false">ⓘ</button></div>
 <div class="setting-check" data-tooltip="Shows black stars on a white background."><label class="check-row"><input id="invert" type="checkbox"><span>Invert image</span></label><button class="setting-help" type="button" aria-label="About Invert image" aria-controls="settings-tooltip" aria-expanded="false">ⓘ</button></div>
-<div class="setting-check" data-tooltip="Marks the selected target position on the image."><label class="check-row"><input id="crosshair-toggle" type="checkbox" checked><span>Show target marker</span></label><button class="setting-help" type="button" aria-label="About Show target marker" aria-controls="settings-tooltip" aria-expanded="false">ⓘ</button></div>
-<div class="setting-check" data-tooltip="Shows known asteroid labels when positions are available."><label class="check-row"><input id="label-asteroids" type="checkbox"><span>Label known asteroids</span></label><button class="setting-help" type="button" aria-label="About Label known asteroids" aria-controls="settings-tooltip" aria-expanded="false">ⓘ</button></div>
-          <label class="sidebar-field" for="asteroid-magnitude">Asteroids brighter than<select id="asteroid-magnitude"><option value="14">V 14</option><option value="16">V 16</option><option value="18">V 18</option><option value="20" selected>V 20</option><option value="22">V 22</option></select></label>
         </div></details>
         <button id="reset-button" class="reset-settings" type="button">Reset settings ↺</button>
         <section id="pixel-inspector" class="pixel-inspector" aria-live="polite" hidden><strong>Pixel inspection</strong><p id="pixel-inspector-result"></p></section>
@@ -53,19 +50,14 @@
     <div class="workspace-content">
       <div id="share-notice" class="share-notice" role="note" hidden></div>
       <section id="explorer" class="explorer" aria-label="Sky image viewer">
-      <div class="viewer" role="region" aria-label="Aligned SPHEREx FITS cutout viewer">
-        <canvas id="sky-canvas" tabindex="0" role="img" aria-label="North-up sky image. Enable Inspect pixel quality to read a pixel value and its flag reasons."></canvas>
-        <p id="coverage-note" class="coverage-note" hidden></p>
-        <div id="quality-legend" class="quality-legend" aria-label="Quality flag legend" hidden><span><i style="--flag-colour:#f26e85"></i>Transient / outlier</span><span><i style="--flag-colour:#efaa4f"></i>Detector defect</span><span><i style="--flag-colour:#78b7d1"></i>Correction / persistence</span><span><i style="--flag-colour:#b48ae0"></i>Optical / electronic artifact</span><span><i style="--flag-colour:#a9c981"></i>Caution / informational</span><span><i style="--flag-colour:#f3d365"></i>Missing pixel data</span><span><i style="--flag-colour:#7866a7"></i>Outside detector</span></div>
-        <div id="quality-hover-readout" class="quality-hover-readout" role="status" aria-live="off" hidden></div>
-        <div class="sky-grid" aria-hidden="true"></div><div id="target-marker" class="target-marker" hidden aria-hidden="true"></div>
-        <div class="canvas-top"><span id="cutout-cache-state" class="cutout-cache-state">No cutout loaded</span><div class="canvas-actions"><button id="export-sky-png" class="canvas-button export-png" type="button" disabled>PNG ↓</button><button id="expand-button" class="canvas-button" aria-label="Expand sky viewer" title="Expand sky viewer">⛶</button></div></div>
-        <div class="canvas-bottom"><span id="cutout-caption">Choose an observation to view its cutout</span><span class="compass">N<span>↑</span></span></div>
-        <p id="cutout-status" class="cutout-status" role="status" aria-live="polite">Choose an observation below, open Details +, then View aligned cutout.</p>
-        <div id="source-mark" class="source-mark" hidden><span class="source-mark-ring" aria-hidden="true"></span><span id="source-mark-label" class="source-mark-label"></span></div>
+      <div class="viewer-shell">
+        <div class="viewer-toolbar"><span id="cutout-cache-state">No cutout loaded</span><div class="canvas-actions"><button id="export-sky-png" class="canvas-button" type="button" disabled>Export PNG ↓</button><button id="expand-button" class="canvas-button" type="button" aria-label="Expand sky viewer">⛶ Fullscreen</button></div></div>
+        <div class="viewer" role="region" aria-label="Aligned SPHEREx FITS cutout viewer"><canvas id="sky-canvas" tabindex="0" role="img" aria-label="North-up sky image. Enable Inspect pixel quality for measurements in the sidebar."></canvas></div>
+        <div class="viewer-readouts"><p id="cutout-caption"></p><p id="coverage-note" hidden></p><p id="cutout-status" role="status" aria-live="polite">Waiting for observations.</p></div>
+        <div hidden aria-hidden="true"><div id="quality-legend" hidden></div><div id="quality-hover-readout" hidden></div><div id="target-marker" hidden></div><div id="source-mark" hidden><span id="source-mark-label"></span></div></div>
       </div>
       <div class="timeline-panel" aria-labelledby="timeline-heading">
-        <div class="timeline-heading"><div><span class="step-number">03</span><h3 id="timeline-heading">A little time travel</h3><span class="demo-chip">ARCHIVE TIMELAPSE</span></div><span id="frame-count">NO IMAGES LOADED</span></div>
+        <div class="timeline-heading"><div><h3 id="timeline-heading">Time-lapse</h3></div><span id="frame-count">NO IMAGES LOADED</span></div>
         <div class="timeline-now"><strong id="timeline-date">Waiting for observations</strong><span id="timeline-meta">Search for a target to build a dated timeline.</span></div>
         <details id="frame-provenance" class="frame-provenance"><summary>Frame contribution record</summary><p id="frame-provenance-text">Search for observations to see which exposures contribute to a frame.</p><button id="export-frame-csv" class="reset-settings" type="button" disabled>Export frame contributions CSV ↓</button></details>
         <div class="playback-row">
@@ -102,7 +94,8 @@
       </div>
       </section>
     <section id="observations" class="observations-section" aria-labelledby="observations-heading">
-      <div class="observation-search-title"><div><p class="eyebrow">NASA / IPAC INFRARED SCIENCE ARCHIVE</p><h2 id="observations-heading">Observations</h2><p id="search-target" class="search-target">Barnard’s Star · 269.4521°, +4.6934° · ICRS</p></div><span id="archive-mode-label" class="archive-badge">IRSA archive</span></div>
+      <details id="observation-disclosure"><summary><span id="observations-heading">Observations</span><span id="observation-overview" role="status" aria-live="polite">Waiting for observations.</span></summary>
+      <div class="observation-search-title"><div><p class="eyebrow">NASA / IPAC INFRARED SCIENCE ARCHIVE</p><p id="search-target" class="search-target">Barnard’s Star · 269.4521°, +4.6934° · ICRS</p></div><span id="archive-mode-label" class="archive-badge">IRSA archive</span></div>
       <div class="index-update-status" aria-labelledby="index-update-heading"><div><h3 id="index-update-heading">Automatic archive updates</h3><p id="index-update-summary" role="status" aria-live="polite">Checking index status…</p><p id="index-update-changes"></p></div><p class="index-update-scope">Fresh daily snapshots serve fixed preset positions. Moving targets and custom coordinates use cached live IRSA searches; older snapshots remain available during archive outages.</p></div>
       <form id="observation-search-form" class="observation-filters">
         <label for="search-detector">Archive detector<select id="search-detector"><option value="all">All detectors</option><option value="1">D1 · 0.75–1.09 μm</option><option value="2">D2 · 1.10–1.62 μm</option><option value="3">D3 · 1.63–2.41 μm</option><option value="4">D4 · 2.42–3.82 μm</option><option value="5">D5 · 3.83–4.41 μm</option><option value="6">D6 · 4.42–5.00 μm</option></select></label>
@@ -124,6 +117,7 @@
         <div class="results-pagination"><button id="results-previous" class="reset-settings" type="button">← Previous</button><p id="results-page" role="status"></p><button id="results-next" class="reset-settings" type="button">Next →</button></div>
         <button id="load-more-observations" class="reset-settings" type="button" hidden>Load more observations ↓</button>
       </div>
+      </details>
     </section>
 
     <section id="moving-target" class="observations-section moving-target" hidden aria-labelledby="moving-heading">
@@ -151,7 +145,7 @@
         <details id="moving-report" hidden><summary>Exposure and reference details</summary><ul id="moving-report-list"></ul></details>
       </div>
     </section>
-    <section id="mission" class="mission"><span class="mission-symbol" aria-hidden="true">✳</span><div><p class="eyebrow">ONE SKY. COUNTLESS STORIES.</p><h2>There’s more than meets the eye.</h2><p>SPHEREx studies the universe in infrared light. This atlas is a place to explore familiar objects through a different lens, one sky position at a time.</p></div><a href="https://science.nasa.gov/mission/spherex/" target="_blank" rel="noopener noreferrer">Meet the mission <span>↗</span></a></section>
+    <section id="mission" class="mission"><span class="mission-symbol" aria-hidden="true">✳</span><div><p class="eyebrow">MISSION OVERVIEW</p><h2>SPHEREx mission</h2><p>SPHEREx (Spectro-Photometer for the History of the Universe, Epoch of Reionization and Ices Explorer) launched on March 11, 2025. Its planned two-year all-sky spectral survey will observe more than 450 million galaxies and 100 million Milky Way stars to investigate the origins of the universe.</p></div><a href="https://science.nasa.gov/mission/spherex/" target="_blank" rel="noopener noreferrer">Meet the mission <span>↗</span></a></section>
     </div>
     <div id="settings-tooltip" class="settings-tooltip" role="tooltip" hidden></div>
   </main>
