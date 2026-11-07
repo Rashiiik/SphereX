@@ -1,4 +1,5 @@
 import { canvasToSky } from './sky-projection.js';
+import { displayGrid } from './display-grid.js';
 import { initialViewState } from './share.js';
 import { QUALITY_FLAGS, FLAG_CATEGORIES, maskBitsFor } from './lib/pixel-quality.js';
 import { colormap, colormapGradient } from './lib/colormaps.js';
@@ -27,6 +28,11 @@ const withDerived = next => ({ ...next, includeFlags: true, maskBits: maskBitsFo
 let target = { raDeg: 269.4521, decDeg: 4.6934 }, settings = withDerived({ ...DEFAULT_SETTINGS });
 let activeObservation = null, activeSequence = 0, cutoutController = null;
 let displayedCenter = target;
+let publishedGrid = null;
+function publishGrid(observation, image, { suspended=false }={}) {
+  publishedGrid=suspended?null:displayGrid({observation,image,center:image?.pointing||displayedCenter,width:canvas.width,deep:settings.viewMode==='deep-stack'});
+  window.dispatchEvent(new CustomEvent('sky:display-grid-changed',{detail:publishedGrid}));
+}
 let inspectionCanvasPoint = null;
 let pixelInspectionSequence = 0;
 let activeFrameExposures = [];
@@ -80,6 +86,7 @@ window.addEventListener('sky:viewer-settings-changed', event => {
   const scaleChanged = scaleSignatureOf(incoming) !== previousScale;
   const previousDisplay = displaySignature();
   settings = incoming;
+  if(previousMode!==settings.viewMode||previousFov!==settings.fovArcmin||previousBand!==settings.band)publishGrid(null,null,{suspended:true});
   if (scaleChanged) comparisonScale = null;
   const changed = previousDisplay !== displaySignature() || previousBand !== settings.band;
   if (changed) { dataGeneration++; activeSequence++; cutoutController?.abort(); }
@@ -117,6 +124,7 @@ window.addEventListener('sky:viewer-settings-changed', event => {
 });
 
 function resetViewer(message) {
+  publishGrid(null,null,{suspended:true});
   displayedCenter = target;
   stopBlink();
   shown = null;
@@ -234,6 +242,8 @@ async function drawImage(image) {
   }
   if (sequence !== activeSequence || repaint !== repaintSequence) return;
   const coverage = paintCanvas(canvas, image);
+  displayedCenter=image.pointing||target;
+  publishGrid(activeObservation,image);
   applyChrome(coverage);
   positionMark();
   setShown(canvas, image);
@@ -713,6 +723,7 @@ function commitCutout(observation, entry, { announce = true, preview = false } =
   if (canvas.width !== source.width || canvas.height !== source.height) { canvas.width = source.width; canvas.height = source.height; }
   context.drawImage(source, 0, 0);
   displayedCenter = entry.image.pointing || target;
+  publishGrid(observation,entry.image,{suspended:preview});
   applyChrome(entry.coverage);
   positionMark();
   const image = entry.image;
@@ -880,7 +891,7 @@ async function composeComparison(frame, entry, signal, sequence) {
     paintGrid(element, combined.values, width);
     return { kind: 'trail', canvas: element, values: combined.values, unit, frames: grids.length, first: span[0], last: span.at(-1) };
   }
-  let referenceValues, referenceLabel, referenceCanvas;
+  let referenceValues, referenceLabel, referenceCanvas, referenceObservation=null, referenceImage=null;
   if (settings.referenceFrame === 'deep-stack') {
     const template = await deepTemplate(signal, sequence);
     referenceValues = template.values;
@@ -890,13 +901,15 @@ async function composeComparison(frame, entry, signal, sequence) {
     const reference = referenceFrameFor(frame);
     if (!reference) return null;
     const referenceEntry = await warmCutout(reference, signal, 0);
+    referenceObservation=reference;referenceImage=referenceEntry.image;
     referenceValues = referenceEntry.canvas.spherexGrid.values;
     referenceCanvas = referenceEntry.canvas;
     referenceLabel = frameLabel(reference);
   }
   signal.throwIfAborted();
   if (referenceValues.length !== current.length) throw new Error('The reference frame uses a different sky grid; choose another reference.');
-  if (settings.viewMode === 'blink') return { kind: 'blink', canvas: entry.canvas, other: referenceCanvas, otherValues: referenceValues, referenceLabel, unit };
+  if (settings.viewMode === 'blink') return { kind: 'blink', canvas: entry.canvas, other: referenceCanvas, otherValues: referenceValues, referenceLabel, unit,
+    observation:frame,image:entry.image,referenceObservation,referenceImage };
   const raw = new Float32Array(current.length);
   for (let i = 0; i < raw.length; i++) raw[i] = Number.isFinite(current[i]) && Number.isFinite(referenceValues[i]) ? current[i] - referenceValues[i] : NaN;
   if (!raw.some(Number.isFinite)) throw new Error('This frame and its reference do not overlap on the sky.');
@@ -931,6 +944,7 @@ function commitComposite(observation, entry, composed, { announce = true } = {})
   if (canvas.width !== source.width || canvas.height !== source.height) { canvas.width = source.width; canvas.height = source.height; }
   context.drawImage(source, 0, 0);
   displayedCenter = entry.image.pointing || target;
+  publishGrid(observation,entry.image,{suspended:composed.kind!=='blink'});
   applyChrome(entry.coverage);
   canvas.dataset.deepStack = 'false';
   const date = frameLabel(observation), wave = formatWavelength(observation);
@@ -964,6 +978,10 @@ function startBlink(composed, date) {
   blinkTimer = setInterval(() => {
     showingReference = !showingReference;
     context.drawImage(showingReference ? composed.other : composed.canvas, 0, 0);
+    const image=showingReference?composed.referenceImage:composed.image;
+    const observation=showingReference?composed.referenceObservation:composed.observation;
+    if(image)displayedCenter=image.pointing||target;
+    publishGrid(observation,image,{suspended:!image});
     if (blinkBadge) blinkBadge.textContent = showingReference ? `B · ${composed.referenceLabel}` : `A · ${date}`;
     if (shown) {
       shown.values = showingReference ? composed.otherValues : composed.canvas.spherexGrid.values;
@@ -1144,7 +1162,9 @@ function updateHover() {
   hoverReadout.hidden = false;
 }
 
-if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => drawOverlay()).observe(canvas);
+if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => {
+  drawOverlay();window.dispatchEvent(new CustomEvent('sky:display-grid-changed',{detail:publishedGrid}));
+}).observe(canvas);
 
 // Lock the comparison scale to the frame on screen, so every later frame is
 // painted with exactly these black and white points.

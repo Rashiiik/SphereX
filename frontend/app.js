@@ -60,6 +60,15 @@ const targetSearch = mountTargetSearch({
   },
   onMoving: () => window.dispatchEvent(new CustomEvent('sky:moving-search-requested'))
 });
+window.addEventListener('sky:navigate-context',event=>{
+  const data=event.detail;
+  if(!Number.isFinite(data?.raDeg)||!Number.isFinite(data?.decDeg)||Math.abs(data.decDeg)>90)return;
+  objectLookup.invalidate();
+  position={raDeg:data.raDeg,decDeg:data.decDeg,frame:'icrs'};selected=null;updateSelection();
+  targetSearch.setMode('coordinates');targetSearch.setPosition(position,'degrees');
+  window.dispatchEvent(new CustomEvent('sky:search-entry',{detail:{type:'coordinates',query:'',format:'degrees',resolved:true}}));
+  showPosition({name:data.name||'Cultural sky position',type:'CULTURAL NAVIGATION ANCHOR · ICRS',description:'A verified anchor for this cultural figure; SPHEREx coverage is checked separately.'});
+});
 function renderEntryMode(mode, query = $('lookup-name').value) {
   const moving = mode === 'moving';
   $('moving-target').hidden = !moving;

@@ -24,6 +24,7 @@ test('difference, motion-trail and blink modes compose frames on the shared sky 
   };
   globalThis.location = { origin: 'http://localhost' };
   const emit = (type, detail) => window.dispatchEvent(new CustomEvent(type, { detail }));
+  const grids=[];window.addEventListener('sky:display-grid-changed',event=>grids.push(event.detail));
   try {
     const { showCutout } = await import('../fits-viewer.js');
     emit('sky:target-selected', { raDeg: 359.999, decDeg: 4.69 });
@@ -38,6 +39,7 @@ test('difference, motion-trail and blink modes compose frames on the shared sky 
     assert.match(elements.get('cutout-caption').textContent, /2026-04-02 − 2026-04-01/);
     assert.match(elements.get('cutout-caption').textContent, /0 pixels brighter and 0 fainter/);
     assert.equal(elements.get('colour-bar-mid').textContent, 'no change');
+    assert.equal(grids.at(-1),null);
     // Identical frames difference to zero, which is the dark centre of the diverging map.
     const pixels = elements.get('sky-canvas').pixels, lut = colormap('diverging');
     assert.deepEqual([pixels[0], pixels[1], pixels[2]], [lut[128 * 3], lut[128 * 3 + 1], lut[128 * 3 + 2]]);
@@ -56,6 +58,8 @@ test('difference, motion-trail and blink modes compose frames on the shared sky 
     const draws = elements.get('sky-canvas').draws;
     await waitFor(() => elements.get('sky-canvas').draws > draws + 1);
     assert.match(elements.get('blink-badge').textContent, /^[AB] · /);
+    assert.ok(grids.some(g=>g?.startUtc.startsWith('2026-04-01')),'Blink reference publishes its own epoch');
+    assert.ok(grids.some(g=>g?.startUtc.startsWith('2026-04-02')),'Blink science frame publishes its own epoch');
 
     emit('sky:viewer-settings-changed', { viewMode: 'time-lapse' });
     await waitFor(() => !elements.get('cutout-caption').textContent.startsWith('Blink'));
