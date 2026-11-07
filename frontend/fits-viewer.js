@@ -42,7 +42,7 @@ const BAD_PIXEL_MASK = MASKED_FLAG_BITS.reduce((mask, bit) => mask | (1 << bit),
 const FLAGS_BY_BIT = new Map(QUALITY_FLAGS.map(flag => [flag.bit, flag]));
 
 const cards = text => { status.textContent = text; };
-window.addEventListener('sky:target-selected', event => { dataGeneration++; target = { ...event.detail }; comparisonScale = null; activeObservation = null; activeTimelineFrame = null; activeFrameExposures = []; timelineFrames = []; activeSequence++; cutoutController?.abort(); resetViewer('This target is selected. Scroll down past the timeline and settings to Find your observations. Open Details + on a result, then choose View aligned cutout.'); });
+window.addEventListener('sky:target-selected', event => { dataGeneration++; target = { ...event.detail }; comparisonScale = null; activeObservation = null; activeTimelineFrame = null; activeFrameExposures = []; timelineFrames = []; activeSequence++; cutoutController?.abort(); resetViewer('Choose an observation below, open Details +, then View aligned cutout.'); });
 window.addEventListener('sky:frame-exposure-group', event => { activeFrameExposures = Array.isArray(event.detail?.exposures) ? event.detail.exposures : []; activeTimelineFrame = event.detail?.frame || activeTimelineFrame; });
 window.addEventListener('sky:timeline-frames-changed', event => {
   timelineFrames = Array.isArray(event.detail?.frames) ? event.detail.frames : [];
@@ -851,4 +851,4 @@ document.getElementById('export-sky-png').addEventListener('click', () => {
 if (Number.isFinite(initialViewState.markRaDeg) && Number.isFinite(initialViewState.markDecDeg)) {
   setMarkedSource({ raDeg: initialViewState.markRaDeg, decDeg: initialViewState.markDecDeg });
 }
-resetViewer('Scroll down past the timeline and settings to Find your observations. Choose Details + on a result, then View aligned cutout. Click the sky image to mark a candidate source.');
+resetViewer('Choose an observation below to view its cutout. Click the image to mark a candidate source.');
