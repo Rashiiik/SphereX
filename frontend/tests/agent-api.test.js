@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
-import { createAgentHandler, sanitizeMessages, SYSTEM_PROMPT } from '../api/agent.js';
+import { createAgentHandler, sanitizeMessages, retryAfterSeconds, SYSTEM_PROMPT } from '../api/agent.js';
 import { AGENT_TOOLS } from '../lib/agent-tools.js';
 
 function request(method, body, headers = {}) {
@@ -100,4 +100,33 @@ test('a client that floods the endpoint is rate limited', async () => {
   for (let i = 0; i < 31; i++) { last = response(); await handler(request('POST', { messages: [{ role: 'user', content: 'hi' }] }, { ip: '10.9.9.9' }), last); }
   assert.equal(last.statusCode, 429);
   assert.equal(json(last).code, 'RATE_LIMITED');
+});
+
+test('Groq rate limits wait briefly and retry, or tell the browser how long to wait', async () => {
+  const headers = values => ({ get: name => values[name] ?? null });
+  assert.equal(retryAfterSeconds(headers({ 'retry-after': '4' })), 4);
+  assert.equal(retryAfterSeconds(headers({ 'x-ratelimit-reset-tokens': '1m2.5s' })), 62.5);
+  assert.equal(retryAfterSeconds(headers({})), null);
+
+  let calls = 0, paused = 0;
+  const shortLimit = async () => {
+    calls++;
+    if (calls === 1) return { ok: false, status: 429, headers: headers({ 'retry-after': '3' }), json: async () => ({ error: { message: 'Rate limit reached' } }) };
+    return groqReply({ role: 'assistant', content: '<think>plan</think>Here it is.' })();
+  };
+  let res = response();
+  await createAgentHandler({ fetchImpl: shortLimit, env: { GROQ_API_KEY: 'k' }, pause: async ms => { paused = ms; } })(request('POST', { messages: [{ role: 'user', content: 'hi' }] }, { ip: '10.1.0.1' }), res);
+  assert.equal(calls, 2);
+  assert.equal(paused, 3250);
+  assert.equal(json(res).message.content, 'Here it is.');
+
+  res = response();
+  await createAgentHandler({ fetchImpl: async () => ({ ok: false, status: 429, headers: headers({ 'x-ratelimit-reset-tokens': '24.2s' }), json: async () => ({ error: { message: 'Rate limit reached' } }) }), env: { GROQ_API_KEY: 'k' }, pause: async () => { throw new Error('should not wait'); } })(request('POST', { messages: [{ role: 'user', content: 'hi' }] }, { ip: '10.1.0.2' }), res);
+  assert.equal(res.statusCode, 429);
+  assert.deepEqual([json(res).code, json(res).retryAfter], ['AGENT_BUSY', 25]);
+
+  res = response();
+  await createAgentHandler({ fetchImpl: async () => ({ ok: false, status: 429, headers: headers({}), json: async () => ({ error: { message: 'Request too large on tokens per minute (TPM): Limit 8000, Requested 9100' } }) }), env: { GROQ_API_KEY: 'k' } })(request('POST', { messages: [{ role: 'user', content: 'hi' }] }, { ip: '10.1.0.3' }), res);
+  assert.equal(res.statusCode, 413);
+  assert.equal(json(res).code, 'TOO_LARGE');
 });

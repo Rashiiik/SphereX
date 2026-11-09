@@ -15,15 +15,13 @@ test('every tool has a well-formed function schema', () => {
     assert.equal(entry.function.parameters.type, 'object');
     for (const key of entry.function.parameters.required) assert.ok(key in entry.function.parameters.properties, `${entry.function.name}.${key}`);
   }
-  // Schemas are sent with every request, so keep them compact.
-  assert.ok(JSON.stringify(AGENT_TOOLS).length < 9000);
+  // Schemas are resent every round under Groq's per-minute token limit.
+  assert.ok(JSON.stringify(AGENT_TOOLS).length < 4500);
 });
 
 test('enums mirror the viewer settings and presets', () => {
   assert.deepEqual(schema('set_view_mode').mode.enum, VIEW_MODES);
   assert.deepEqual([...schema('go_to_target').preset.enum].sort(), Object.keys(presets).sort());
-  assert.equal(schema('set_display').brightness.minimum, 0);
-  assert.equal(schema('set_display').brightness.maximum, 100);
   assert.ok(!schema('set_display').look.enum.includes('custom'));
 });
 
@@ -34,9 +32,11 @@ test('arguments are parsed, validated and mapped to setting keys', () => {
   assert.equal(validateToolCall('set_display', { colours: 'rainbow' }).ok, false);
   assert.deepEqual(validateToolCall('set_view_mode', { mode: 'blink', referenceFrame: 'first' }).args.changes, { viewMode: 'blink', referenceFrame: 'first' });
   assert.equal(validateToolCall('set_view_mode', { mode: 'warp' }).ok, false);
-  assert.deepEqual(validateToolCall('set_band', { detector: 4 }).args.changes, { band: 4 });
-  assert.deepEqual(validateToolCall('set_field_of_view', { arcmin: 99 }).args.changes, { fovArcmin: 30 });
-  assert.deepEqual(validateToolCall('set_overlays', { gaia: true, compass: false }).args, { changes: { showCompass: false }, gaia: true });
+  assert.deepEqual(validateToolCall('set_view', { detector: 4 }).args.changes, { band: 4 });
+  assert.deepEqual(validateToolCall('set_view', { arcmin: 99 }).args.changes, { fovArcmin: 30 });
+  assert.deepEqual(validateToolCall('set_view', { gaia: true, compass: false }).args, { changes: { showCompass: false }, gaia: true });
+  assert.equal(validateToolCall('set_view', {}).ok, false);
+  assert.equal(validateToolCall('set_view', { detector: 9 }).args.changes.band, 6);
   assert.equal(validateToolCall('nope', {}).ok, false);
   assert.equal(validateToolCall('get_view_state', 'not json').ok, false);
   assert.deepEqual(validateToolCall('get_view_state', '').args, {});

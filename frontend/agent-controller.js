@@ -8,7 +8,6 @@ import { presets } from './presets.js';
 
 const BANDS = ['0.75–1.09 μm', '1.10–1.62 μm', '1.63–2.41 μm', '2.42–3.82 μm', '3.83–4.41 μm', '4.42–5.00 μm'];
 const DISPLAY_KEYS = ['look', 'brightness', 'contrast', 'stretch', 'scaleMode', 'colours', 'invert', 'smoothing'];
-const MODE_KEYS = ['referenceFrame', 'blinkIntervalMs', 'differenceThreshold', 'differenceFlatten', 'trailWindow', 'maxStackFrames', 'followProperMotion'];
 
 const pick = (object, keys) => Object.fromEntries(keys.filter(key => object?.[key] !== undefined).map(key => [key, object[key]]));
 const $ = id => document.getElementById(id);
@@ -65,42 +64,59 @@ export function createViewerController() {
 
   function refreshPlayback() { emit('sky:agent-state-requested'); return latest.playback; }
 
+  // Results are resent to the model on every later round, so keep them to the
+  // facts it needs: the caption, the measurements, and where the timeline is.
   function imageSummary() {
     const summary = latest.summary;
     if (!summary) return null;
-    const result = { ...summary };
-    if (result.limits) result.limits = { low: Number(result.limits.low?.toPrecision?.(4)), high: Number(result.limits.high?.toPrecision?.(4)) };
-    if (Number.isFinite(result.sigma)) result.sigma = Number(result.sigma.toPrecision(3));
+    const result = { kind: summary.kind, caption: summary.caption };
+    if (summary.kind === 'difference') Object.assign(result, { sigma: Number(summary.sigma?.toPrecision?.(3)), thresholdSigma: summary.threshold, brighterPixels: summary.brighterPixels, fainterPixels: summary.fainterPixels });
+    if (summary.usedFrames) Object.assign(result, { stackedDays: summary.usedFrames, availableDays: summary.availableFrames, exposures: summary.usedExposures, skippedExposures: summary.skippedExposures });
     return result;
   }
 
+  function timeline() {
+    const playback = refreshPlayback();
+    if (!playback?.count) return { frames: 0, note: latest.observations.loading ? 'Observations still loading.' : latest.observations.failed ? 'Archive search failed.' : 'No frames loaded.' };
+    return {
+      frame: playback.frame, of: playback.count, date: playback.frameDate.slice(0, 16).replace('T', ' '),
+      first: playback.firstDate, last: playback.lastDate, playing: playback.playing, speed: playback.speed,
+      ...(playback.pinnedFrame ? { pinnedFrame: playback.pinnedFrame } : {})
+    };
+  }
+
+  const MODE_OPTIONS = {
+    blink: ['referenceFrame', 'blinkIntervalMs'], difference: ['referenceFrame', 'differenceThreshold'],
+    'motion-trail': ['trailWindow'], 'deep-stack': ['maxStackFrames'], 'time-lapse': []
+  };
+
   function snapshot() {
     const settings = latest.settings;
-    const playback = refreshPlayback();
     const presetId = latest.target?.targetId;
+    const overlays = Object.entries({ gaia: Boolean($('gaia-stars')?.checked), crosshair: settings.showCrosshair, compass: settings.showCompass, qualityOverlay: settings.qualityOverlay }).filter(([, on]) => on).map(([name]) => name);
+    const status = $('cutout-status')?.hidden ? '' : $('cutout-status')?.textContent || '';
     return {
       target: {
         name: $('object-name')?.textContent || '',
-        raDeg: Number.isFinite(latest.target?.raDeg) ? Number(latest.target.raDeg.toFixed(5)) : null,
-        decDeg: Number.isFinite(latest.target?.decDeg) ? Number(latest.target.decDeg.toFixed(5)) : null,
-        ...(presetId && presets[presetId] ? { preset: presetId, about: presets[presetId].description } : {})
+        raDeg: Number.isFinite(latest.target?.raDeg) ? Number(latest.target.raDeg.toFixed(4)) : null,
+        decDeg: Number.isFinite(latest.target?.decDeg) ? Number(latest.target.decDeg.toFixed(4)) : null,
+        ...(presetId && presets[presetId] ? { about: presets[presetId].description } : {})
       },
-      band: settings.band ? { detector: settings.band, wavelength: BANDS[settings.band - 1] } : null,
-      fieldOfViewArcmin: settings.fovArcmin,
-      viewMode: settings.viewMode,
-      modeOptions: pick(settings, MODE_KEYS),
+      band: settings.band ? `D${settings.band} ${BANDS[settings.band - 1]}` : null,
+      fov: settings.fovArcmin,
+      mode: settings.viewMode,
+      ...pick(settings, ['followProperMotion', ...(MODE_OPTIONS[settings.viewMode] || [])]),
       display: pick(settings, DISPLAY_KEYS),
-      overlays: { gaia: Boolean($('gaia-stars')?.checked), crosshair: settings.showCrosshair, compass: settings.showCompass, qualityOverlay: settings.qualityOverlay },
-      observations: latest.observations,
-      timeline: playback && playback.count ? playback : { count: 0, note: latest.observations.loading ? 'Observations are still loading.' : 'No frames loaded.' },
+      overlays,
+      timeline: timeline(),
       image: imageSummary(),
-      status: $('cutout-status')?.hidden ? undefined : $('cutout-status')?.textContent || undefined
+      ...(status ? { status } : {})
     };
   }
 
   function current() {
     const state = snapshot();
-    return { viewMode: state.viewMode, timeline: state.timeline, image: state.image, ...(state.status ? { status: state.status } : {}) };
+    return { mode: state.mode, timeline: state.timeline, image: state.image, ...(state.status ? { status: state.status } : {}) };
   }
 
   async function applySettings(changes, { signal, timeout = 15000 } = {}) {
@@ -176,24 +192,17 @@ export function createViewerController() {
       return { ok: true, ...current() };
     },
 
-    async set_band({ changes }, { signal }) {
-      const rendered = await applySettings(changes, { signal, timeout: 30000 });
-      return { ok: true, band: { detector: changes.band, wavelength: BANDS[changes.band - 1] }, ...current(), ...(rendered ? {} : { pending: 'Images for this band are still loading.' }) };
-    },
-
-    async set_field_of_view({ changes }, { signal }) {
-      const rendered = await applySettings(changes, { signal, timeout: 30000 });
-      return { ok: true, fieldOfViewArcmin: changes.fovArcmin, ...current(), ...(rendered ? {} : { pending: 'New cutouts are still downloading.' }) };
-    },
-
-    async set_overlays({ changes, gaia }, { signal }) {
-      if (Object.keys(changes).length) await applySettings(changes, { signal, timeout: 4000 });
+    async set_view({ changes, gaia }, { signal }) {
+      // Band and field-of-view changes download new cutouts; overlays are instant.
+      const slow = 'band' in changes || 'fovArcmin' in changes;
+      const rendered = Object.keys(changes).length ? await applySettings(changes, { signal, timeout: slow ? 30000 : 4000 }) : true;
       const toggle = $('gaia-stars');
       if (typeof gaia === 'boolean' && toggle && toggle.checked !== gaia) {
         toggle.checked = gaia;
         toggle.dispatchEvent(new Event('change', { bubbles: true }));
       }
-      return { ok: true, overlays: snapshot().overlays };
+      const state = snapshot();
+      return { ok: true, band: state.band, fov: state.fov, overlays: state.overlays, image: state.image, ...(slow && !rendered ? { pending: 'New images are still downloading.' } : {}) };
     },
 
     async go_to_target(args, { signal }) {

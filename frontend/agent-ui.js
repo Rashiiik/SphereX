@@ -8,7 +8,8 @@ import { isEmbedded } from './share.js';
 
 const MAX_ROUNDS = 12;
 const MAX_HISTORY = 36;
-const MAX_RESULT_CHARS = 5000;
+const MAX_RESULT_CHARS = 2500;
+const OLD_RESULT_CHARS = 300;
 const DRAFT_KEY = 'spherex-guide-draft-v1';
 
 const $ = id => document.getElementById(id);
@@ -22,9 +23,11 @@ const describe = {
   set_view_mode: ({ changes }) => `Switched to ${changes.viewMode}${changes.referenceFrame ? ` vs ${changes.referenceFrame} frame` : ''}`,
   compare_frames: args => `Compared frames (${args.view} against ${args.reference === 'frame' ? `frame ${args.reference_frame || args.reference_date}` : `${args.reference} frame`})`,
   playback: args => `Timeline: ${args.action.replaceAll('_', ' ')}${args.frame ? ` ${args.frame}` : ''}${args.date ? ` ${args.date}` : ''}${args.speed ? ` ${args.speed}×` : ''}`,
-  set_band: ({ changes }) => `Switched to detector D${changes.band}`,
-  set_field_of_view: ({ changes }) => `Set the field of view to ${changes.fovArcmin}′`,
-  set_overlays: () => 'Changed overlays',
+  set_view: ({ changes, gaia }) => [
+    changes.band && `detector D${changes.band}`,
+    changes.fovArcmin && `${changes.fovArcmin}′ field`,
+    (typeof gaia === 'boolean' || 'showCrosshair' in changes || 'showCompass' in changes || 'qualityOverlay' in changes) && 'overlays'
+  ].filter(Boolean).join(', ').replace(/^/, 'Changed '),
   go_to_target: args => `Moving to ${args.preset || args.name || `${args.raDeg.toFixed(3)}°, ${args.decDeg.toFixed(3)}°`}`,
   make_share_link: () => 'Made a share link'
 };
@@ -66,23 +69,44 @@ function showShare(url, note) {
   $('ai-guide-share-note').textContent = note ? `Note for viewers: “${note}”` : '';
 }
 
+// Every round resends the conversation, and Groq's free tier allows only a few
+// thousand tokens a minute, so results from earlier questions are shortened.
 function trimmedHistory() {
   let start = Math.max(0, history.length - MAX_HISTORY);
   while (start < history.length && history[start].role !== 'user') start++;
-  return history.slice(start);
+  const lastUser = history.findLastIndex(message => message.role === 'user');
+  return history.slice(start).map((message, offset) => message.role === 'tool' && start + offset < lastUser && message.content.length > OLD_RESULT_CHARS
+    ? { ...message, content: message.content.slice(0, OLD_RESULT_CHARS) + '…' } : message);
 }
 
+const wait = (ms, signal) => new Promise(resolve => {
+  const timer = setTimeout(resolve, ms);
+  signal.addEventListener('abort', () => { clearTimeout(timer); resolve(); }, { once: true });
+});
+
 async function ask(signal) {
-  const response = await fetch('/api/agent', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ messages: trimmedHistory() }),
-    signal
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw Object.assign(new Error(data.error || 'The guide is unavailable right now.'), { code: data.code });
-  if (!data.message) throw new Error('The guide returned an empty answer.');
-  return data.message;
+  for (let attempt = 0; ; attempt++) {
+    const response = await fetch('/api/agent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: trimmedHistory() }),
+      signal
+    });
+    const data = await response.json().catch(() => ({}));
+    // Groq's per-minute token limit: wait as long as it asks, then try again.
+    if (response.status === 429 && data.code === 'AGENT_BUSY' && attempt < 3) {
+      const seconds = Math.min(60, Math.max(2, Math.ceil(Number(data.retryAfter) || 10)));
+      for (let left = seconds; left > 0 && !signal.aborted; left--) {
+        setStatus(`Groq's free tier is rate limited — continuing in ${left} s…`);
+        await wait(1000, signal);
+      }
+      if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+      continue;
+    }
+    if (!response.ok) throw Object.assign(new Error(data.error || 'The guide is unavailable right now.'), { code: data.code });
+    if (!data.message) throw new Error('The guide returned an empty answer.');
+    return data.message;
+  }
 }
 
 async function runTool(call, signal) {

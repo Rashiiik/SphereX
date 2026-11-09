@@ -21,6 +21,7 @@ Rules:
 - Ground every statement about the image in tool results (get_view_state, compare_frames, deep-stack records). Never claim to see an object, motion or change that no tool result reports. If a tool says something is still loading, say so.
 - Frames are numbered from 1. Dates are UTC.
 - In difference views orange means brighter and blue means fainter. SPHEREx observes each spot at a slightly different wavelength on each visit, so some residuals around stars are normal and not real changes.
+- When followProperMotion is true, a preset star is kept centred in every frame, so its own motion does not appear in blink or difference views. To show it moving, set followProperMotion to false first. Do not attribute an orange/blue pair to the target's motion unless followProperMotion is false.
 - A deep stack can take a while to build; tell the visitor it is building.
 - Use plain words; explain jargon (sigma = how many times above the noise) briefly the first time.
 - When the visitor wants to share, or after building a notable view if they ask for a link, call make_share_link with one helpful sentence as the note, then give them the link.
@@ -36,8 +37,23 @@ function rateLimited(key, now = Date.now()) {
 }
 
 class AgentError extends Error {
-  constructor(status, code, message) { super(message); this.status = status; this.code = code; }
+  constructor(status, code, message, extra = {}) { super(message); this.status = status; this.code = code; this.extra = extra; }
 }
+
+/** Seconds Groq asks us to wait: retry-after, else the token-window reset ("13.4s", "1m2s"). */
+export function retryAfterSeconds(headers) {
+  const get = name => headers?.get?.(name) ?? null;
+  const direct = Number(get('retry-after'));
+  if (Number.isFinite(direct) && direct > 0) return direct;
+  const reset = String(get('x-ratelimit-reset-tokens') || '');
+  const match = reset.match(/^(?:(\d+(?:\.\d+)?)m)?(?:(\d+(?:\.\d+)?)s)?$/);
+  if (reset && match && (match[1] || match[2])) return Number(match[1] || 0) * 60 + Number(match[2] || 0);
+  return null;
+}
+
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+// Some reasoning models put their thinking inline; visitors should not see it.
+const stripThinking = text => typeof text === 'string' ? text.replace(/<think>[\s\S]*?<\/think>\s*/g, '').trim() || null : null;
 
 async function readJson(req) {
   if (req.body !== undefined && req.body !== null) {
@@ -92,22 +108,27 @@ export function sanitizeMessages(messages) {
   return ordered;
 }
 
-function groqError(status, body) {
+function groqError(status, body, retryAfter = null) {
   if (status === 401 || status === 403) return new AgentError(502, 'AGENT_AUTH', 'The guide is not configured correctly (API key rejected).');
-  if (status === 429) return new AgentError(429, 'AGENT_BUSY', 'The guide is busy right now. Please wait a few seconds and try again.');
+  if (status === 429) {
+    // A single request bigger than the per-minute budget will never fit; waiting does not help.
+    const numbers = String(body?.error?.message || '').match(/Limit (\d+), Requested (\d+)/);
+    if (numbers && Number(numbers[2]) > Number(numbers[1])) return new AgentError(413, 'TOO_LARGE', 'This conversation is too long for the free Groq plan. Click New chat and ask again.');
+    return new AgentError(429, 'AGENT_BUSY', "The guide hit Groq's per-minute limit. Please wait a few seconds and try again.", { retryAfter: Math.ceil(retryAfter ?? 10) });
+  }
   if (status === 413) return new AgentError(413, 'TOO_LARGE', 'The conversation is too long. Start a new chat.');
   const detail = body?.error?.message ? `: ${String(body.error.message).slice(0, 160)}` : '';
   return new AgentError(502, 'AGENT_UPSTREAM', `The guide could not answer${detail}.`);
 }
 
-export function createAgentHandler({ fetchImpl = (...args) => fetch(...args), env = process.env, now = () => Date.now() } = {}) {
+export function createAgentHandler({ fetchImpl = (...args) => fetch(...args), env = process.env, now = () => Date.now(), pause = sleep } = {}) {
   return async (req, res) => {
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'no-store');
     const fail = error => {
       res.statusCode = error instanceof AgentError ? error.status : 500;
-      res.end(JSON.stringify({ error: error instanceof AgentError ? error.message : 'The guide failed unexpectedly. Please retry.', code: error instanceof AgentError ? error.code : 'INTERNAL_ERROR' }));
+      res.end(JSON.stringify({ error: error instanceof AgentError ? error.message : 'The guide failed unexpectedly. Please retry.', code: error instanceof AgentError ? error.code : 'INTERNAL_ERROR', ...(error instanceof AgentError ? error.extra : {}) }));
     };
     if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); fail(new AgentError(405, 'METHOD_NOT_ALLOWED', 'Use POST to talk to the guide.')); return; }
     const key = env.GROQ_API_KEY;
@@ -126,23 +147,27 @@ export function createAgentHandler({ fetchImpl = (...args) => fetch(...args), en
         tool_choice: 'auto',
         parallel_tool_calls: false,
         temperature: 0.3,
-        max_completion_tokens: 1024,
+        max_completion_tokens: 700,
         ...(model.startsWith('openai/gpt-oss') ? { reasoning_effort: 'low' } : {})
       };
       let reply;
-      // Groq answers 400 tool_use_failed when the model emits a malformed call;
-      // one retry usually succeeds.
+      // Groq answers 400 tool_use_failed when the model emits a malformed call,
+      // and 429 when the per-minute token budget is spent; one retry (after a
+      // short wait for 429) usually succeeds. Longer waits go back to the browser.
       for (let attempt = 0; attempt < 2; attempt++) {
         const response = await fetchImpl(GROQ_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
           body: JSON.stringify(payload),
-          signal: AbortSignal.timeout(25_000)
+          signal: AbortSignal.timeout(20_000)
         });
         const data = await response.json().catch(() => null);
         if (response.ok) { reply = data; break; }
         if (response.status === 400 && data?.error?.code === 'tool_use_failed' && attempt === 0) continue;
-        throw groqError(response.status, data);
+        const wait = response.status === 429 ? retryAfterSeconds(response.headers) : null;
+        const error = groqError(response.status, data, wait);
+        if (error.code === 'AGENT_BUSY' && attempt === 0 && wait !== null && wait <= 6) { await pause(wait * 1000 + 250); continue; }
+        throw error;
       }
       const message = reply?.choices?.[0]?.message;
       if (!message) throw new AgentError(502, 'AGENT_UPSTREAM', 'The guide returned an empty answer. Please retry.');
@@ -150,7 +175,7 @@ export function createAgentHandler({ fetchImpl = (...args) => fetch(...args), en
         .filter(call => TOOL_NAMES.includes(call?.function?.name))
         .map(call => ({ id: String(call.id), type: 'function', function: { name: call.function.name, arguments: String(call.function.arguments ?? '{}') } })) : [];
       res.end(JSON.stringify({
-        message: { role: 'assistant', content: typeof message.content === 'string' ? message.content : null, ...(toolCalls.length ? { tool_calls: toolCalls } : {}) },
+        message: { role: 'assistant', content: stripThinking(message.content), ...(toolCalls.length ? { tool_calls: toolCalls } : {}) },
         model
       }));
     } catch (error) {
