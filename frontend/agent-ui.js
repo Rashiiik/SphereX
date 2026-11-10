@@ -429,6 +429,8 @@ function setStarted(value) {
   started = value;
   const section = $('ai-guide');
   section?.classList.toggle('is-chatting', value);
+  // Lets the chat log fill the panel once a conversation starts (styles.css).
+  section?.classList.toggle('has-conversation', value);
   const intro = section?.querySelector('.ai-guide-intro'), cards = $('ai-guide-suggestions'), more = $('ai-guide-more');
   if (intro) intro.hidden = value;
   if (cards) cards.hidden = value;
