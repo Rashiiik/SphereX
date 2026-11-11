@@ -63,9 +63,9 @@ const targetSearch = mountTargetSearch({
   invalidate: objectLookup.invalidate,
   onEdit: () => { selected = null; updateSelection(); },
   onObject: query => objectLookup.resolve(query),
-  onCoordinates: coordinates => {
+  onCoordinates: (coordinates, targetInfo) => {
     position = { ...coordinates, frame: 'icrs' }; selected = null; updateSelection();
-    showPosition({ name: 'Your sky position', type: 'CUSTOM COORDINATES · ICRS', description: 'Searching observations at your selected sky position.' });
+    showPosition(targetInfo || { name: 'Your sky position', type: 'CUSTOM COORDINATES · ICRS', description: 'Searching observations at your selected sky position.' });
   },
   onPreset: (targetId, target) => {
     selected = targetId; position = { raDeg: target.raDeg, decDeg: target.decDeg, frame: 'icrs', targetId };
