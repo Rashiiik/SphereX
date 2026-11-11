@@ -283,7 +283,21 @@ test('FOV dragging only updates the readout and commits one viewer-settings even
   ui.get('field-of-view').dispatchEvent({ type: 'change' });
   assert.equal(changes().length, 1); assert.equal(changes()[0].detail.fovArcmin, 19);
   ui.get('field-of-view').dispatchEvent({ type: 'change' }); assert.equal(changes().length, 1);
-  ui.get('reset-button').click(); assert.equal(ui.get('field-of-view').value, 16);
+  ui.get('colours').value = 'magma'; ui.get('colours').dispatchEvent({ type: 'change' });
+  ui.get('reset-button').click();
+  assert.equal(ui.get('field-of-view').value, 16);
+  assert.equal(ui.get('colours').value, 'grayscale');
+});
+
+test('every new search starts from the default viewer settings', () => {
+  const ui = mount();
+  for (const [id, value] of [['detector-array', '5'], ['colours', 'magma'], ['view-mode', 'difference']]) {
+    ui.get(id).value = value; ui.get(id).dispatchEvent({ type: 'change' });
+  }
+  ui.get('lookup-name').value = 'Sirius'; ui.form.requestSubmit();
+  assert.equal(ui.get('detector-array').value, '2');
+  assert.equal(ui.get('colours').value, 'grayscale');
+  assert.equal(ui.get('view-mode').value, 'time-lapse');
 });
 
 test('sidebar dropdowns retain detector and view-mode behavior and moving targets never show fixed coordinates', () => {

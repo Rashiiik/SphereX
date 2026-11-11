@@ -57,6 +57,9 @@ function addEntry(kind, text) {
   if (kind === 'guide') renderRichText(item, text);
   else item.textContent = text;
   $('ai-guide-log').append(item);
+  // Once the conversation starts, give the whole drawer to the chat: hide the
+  // intro and prompt chips so the log can grow into the available height.
+  $('ai-guide')?.classList.add('is-chatting');
   item.scrollIntoView?.({ block: 'nearest' });
   $('ai-guide-reset').hidden = false;
   return item;
@@ -185,6 +188,7 @@ function mount() {
     $('ai-guide-log').replaceChildren();
     $('ai-guide-share').hidden = true;
     $('ai-guide-reset').hidden = true;
+    section.classList.remove('is-chatting');
     setStatus('');
   });
   $('ai-guide-share-copy').addEventListener('click', async () => {

@@ -10,28 +10,54 @@ const LAYERS = [
 const TINTS = ['220,234,255', '235,240,255', '255,244,228', '200,214,255', '255,230,214'];
 const DRIFT = { x: -2.2, y: 0.9 }; // px/s at depth 1 — barely perceptible
 const PARALLAX = 14; // max px shift at depth 1
+const SKY_KEY = 'spherex-starfield';
+const SKY_LIFETIME = 6 * 60 * 60 * 1000;
 
-const rand = (min, max) => min + Math.random() * (max - min);
+// The homepage and the search loader share one sky, so the hand-off between
+// documents keeps the same stars in the same places at the same phase.
+function readSky() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(SKY_KEY) || 'null');
+    if (saved && Number.isFinite(saved.seed) && Number.isFinite(saved.start) && Date.now() - saved.start < SKY_LIFETIME) return saved;
+  } catch { /* storage unavailable */ }
+  const sky = { seed: Math.floor(Math.random() * 0xffffffff), start: Date.now() };
+  try { sessionStorage.setItem(SKY_KEY, JSON.stringify(sky)); } catch { /* storage unavailable */ }
+  return sky;
+}
+
+// Deterministic PRNG so both documents generate the exact same stars.
+function makeRandom(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
 export function mountStarfield(canvas, { paused = false } = {}) {
   const ctx = canvas.getContext('2d');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const sky = readSky();
   let width = 0, height = 0, stars = [], frame = 0, last = 0;
-  let offsetX = 0, offsetY = 0;
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
 
   function populate() {
     const area = width * height;
+    const random = makeRandom(sky.seed);
+    const rand = (min, max) => min + random() * (max - min);
     stars = LAYERS.flatMap(layer => Array.from({ length: Math.round(area * layer.density) }, () => ({
       layer,
-      x: Math.random() * width,
-      y: Math.random() * height,
+      x: random() * width,
+      y: random() * height,
       r: rand(...layer.size),
       a: rand(...layer.alpha),
-      tint: TINTS[Math.floor(Math.random() * TINTS.length)],
-      phase: Math.random() * Math.PI * 2,
+      tint: TINTS[Math.floor(random() * TINTS.length)],
+      phase: random() * Math.PI * 2,
       speed: rand(0.15, 0.7),
-      depthTwinkle: Math.random() < 0.18 ? rand(0.35, 0.6) : rand(0.05, 0.18)
+      depthTwinkle: random() < 0.18 ? rand(0.35, 0.6) : rand(0.05, 0.18)
     })));
   }
 
@@ -47,7 +73,11 @@ export function mountStarfield(canvas, { paused = false } = {}) {
 
   function draw(time) {
     ctx.clearRect(0, 0, width, height);
-    const t = time / 1000;
+    // Absolute wall-clock phase keeps both documents on the same frame.
+    const origin = (typeof performance !== 'undefined' && performance.timeOrigin) || Date.now();
+    const t = Math.max(0, (origin + time - sky.start) / 1000);
+    const offsetX = DRIFT.x * t;
+    const offsetY = DRIFT.y * t;
     for (const s of stars) {
       const d = s.layer.depth;
       let x = (s.x + offsetX * d + pointer.x * d) % width;
@@ -72,8 +102,6 @@ export function mountStarfield(canvas, { paused = false } = {}) {
   function tick(time) {
     const dt = last ? Math.min((time - last) / 1000, 0.1) : 0;
     last = time;
-    offsetX += DRIFT.x * dt;
-    offsetY += DRIFT.y * dt;
     pointer.x += (pointer.tx - pointer.x) * Math.min(dt * 1.5, 1);
     pointer.y += (pointer.ty - pointer.y) * Math.min(dt * 1.5, 1);
     draw(time);
@@ -111,7 +139,10 @@ export function mountStarfield(canvas, { paused = false } = {}) {
 const loadingCanvas = document.getElementById('loading-starfield');
 if (loadingCanvas) {
   const loader = document.getElementById('preview-loading');
-  const starfield = mountStarfield(loadingCanvas, { paused: loader.hidden });
+  // The initial search reveals the loader from the first paint, before its
+  // hidden attribute changes, so start the sky immediately in that case.
+  const initiallyVisible = !loader.hidden || document.documentElement.classList.contains('is-initial-search');
+  const starfield = mountStarfield(loadingCanvas, { paused: !initiallyVisible });
   new MutationObserver(() => starfield.setPaused(loader.hidden))
     .observe(loader, { attributes: true, attributeFilter: ['hidden'] });
 }
