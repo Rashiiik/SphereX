@@ -61,3 +61,24 @@ test('community votes brighten or dim a case, neutral with none', () => {
   assert.equal(communityScore({ something: 20 }).label, 'Brightening');
   assert.equal(communityScore({ nothing: 20 }).label, 'Dimming');
 });
+
+test('candidate tile ids differ from case ids and promoted tiles keep them', async () => {
+  const { candidateId, CANDIDATE_ID_PATTERN, ANY_CASE_ID_PATTERN, cellForCandidate, promotedPatches, publicCases } = await import('../lib/planetx-suspects.js');
+  const tile = cell(122.5, 2.5, 0.00001);
+  assert.equal(candidateId(tile), 't9-ra122.5-dec+02.5');
+  assert.match(candidateId(tile), CANDIDATE_ID_PATTERN);
+  assert.match(candidateId(tile), ANY_CASE_ID_PATTERN);
+  assert.doesNotMatch(candidateId(tile), CASE_ID_PATTERN);
+  assert.notEqual(candidateId(tile), patchId(tile));
+  const model = { cellDeg: 5, cells: [cell(62.5, 12.5, 0.02), cell(67.5, 12.5, 0.015), tile] };
+  assert.equal(cellForCandidate(model, 't9-ra122.5-dec+02.5'), tile);
+  assert.equal(cellForCandidate(model, 'p9-ra122.5-dec+02.5'), null);
+  const [promoted] = promotedPatches(model, ['t9-ra122.5-dec+02.5', 't9-ra001.0-dec+00.0'], 4);
+  assert.equal(promoted.id, 't9-ra122.5-dec+02.5');
+  assert.equal(promoted.number, 4);
+  assert.equal(promoted.promoted, true);
+  const all = publicCases(model, ['t9-ra122.5-dec+02.5', 't9-ra062.5-dec+12.5']);
+  // The second id is already inside the model's own patch, so it is not added twice.
+  assert.deepEqual(all.map(patch => patch.id), ['p9-ra062.5-dec+12.5', 't9-ra122.5-dec+02.5']);
+  assert.deepEqual(all.map(patch => patch.number), [1, 2]);
+});

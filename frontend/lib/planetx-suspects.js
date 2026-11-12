@@ -24,6 +24,63 @@ export function patchId(cell) {
 export const CASE_ID_PATTERN = /^p9-ra\d{3}\.\d-dec[+-]\d{2}\.\d$/;
 
 /**
+ * Id for a single tile outside the public case files, e.g. "t9-ra062.5-dec+12.5".
+ * People can vote on any tile; the team promotes well-backed ones by adding
+ * the id to data/planetx-promoted.json, and the votes carry over.
+ */
+export function candidateId(cell) {
+  return `t9-ra${cell.raDeg.toFixed(1).padStart(5, '0')}-dec${signed(cell.decDeg)}`;
+}
+export const CANDIDATE_ID_PATTERN = /^t9-ra\d{3}\.\d-dec[+-]\d{2}\.\d$/;
+/** A public case id or a candidate tile id. */
+export const ANY_CASE_ID_PATTERN = /^(p9|t9)-ra\d{3}\.\d-dec[+-]\d{2}\.\d$/;
+
+/** The model tile a candidate id names, or null. */
+export function cellForCandidate(model, id) {
+  if (!CANDIDATE_ID_PATTERN.test(String(id))) return null;
+  return (model?.cells || []).find(cell => candidateId(cell) === id) || null;
+}
+
+/**
+ * Promoted tiles become one-tile public patches that keep their "t9-" id,
+ * numbered after the model's own patches. Tiles already inside a model patch
+ * and unknown ids are skipped.
+ */
+export function promotedPatches(model, ids = [], startNumber = 1, taken = new Set()) {
+  const cells = model?.cells || [];
+  if (!cells.length) return [];
+  const maxShare = Math.max(...cells.map(cell => cell.share));
+  const result = [];
+  for (const id of new Set(ids)) {
+    const cell = cellForCandidate(model, id);
+    if (!cell || taken.has(cell)) continue;
+    const patch = describePatch([cell], maxShare);
+    patch.id = id;
+    patch.promoted = true;
+    patch.number = startNumber + result.length;
+    result.push(patch);
+  }
+  return result;
+}
+
+/** Model patches plus promoted tiles: every public case file, numbered in order. */
+export function publicCases(model, promotedIds = []) {
+  const patches = findSuspicionPatches(model);
+  const taken = new Set(patches.flatMap(patch => patch.cells));
+  return [...patches, ...promotedPatches(model, promotedIds, patches.length + 1, taken)];
+}
+
+/** The promoted tile ids from data/planetx-promoted.json; an empty list if it cannot be read. */
+export async function loadPromotedIds(fetchImpl = (...args) => fetch(...args)) {
+  try {
+    const response = await fetchImpl('/data/planetx-promoted.json', { cache: 'no-store' });
+    if (!response.ok) return [];
+    const { ids } = await response.json();
+    return Array.isArray(ids) ? ids.filter(id => CANDIDATE_ID_PATTERN.test(String(id))) : [];
+  } catch { return []; }
+}
+
+/**
  * Split the hot sky into compact case-sized patches. Tiles at or above
  * `minLevel` are taken brightest first: each unclaimed tile seeds a patch and
  * claims every unclaimed hot tile within `radiusDeg` of it (RA wraps at 0°/360°).
