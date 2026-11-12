@@ -1594,11 +1594,6 @@ button { transition:background-color 160ms ease,border-color 160ms ease,transfor
 @media(prefers-reduced-motion:reduce){.px-disclosure-chevron{transition:none}}
 
 /* Different entry points for inspection, browsing, reading and help. */
-.px-coordinate-inspector{background:linear-gradient(110deg,#162b2d,#101c29);border-color:#83b7ac40;border-left:3px solid #83b7ac;box-shadow:none;border-radius:5px 12px 12px 5px}
-.px-coordinate-inspector>summary{min-height:106px}
-.px-coordinate-inspector>summary h2{font-family:ui-monospace,SFMono-Regular,monospace;font-size:17px;letter-spacing:-.5px}
-.px-inspector-dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:#9ac8b9;box-shadow:0 0 9px #9ac8b960;margin-right:5px}
-.px-coordinate-inspector .px-kicker{color:#8db4ae;font-size:9px;letter-spacing:1.4px}
 .px-case-drawer{background:linear-gradient(120deg,#24251f,#181f28);border-color:#cbb17c30;box-shadow:0 4px 0 -1px #0c1420,0 5px 0 -1px #cbb17c28;border-radius:12px}
 .px-case-drawer>summary{min-height:106px}
 .px-case-drawer .px-kicker{font-size:9px;color:#c7b58b;letter-spacing:1.4px}
@@ -1626,19 +1621,18 @@ button { transition:background-color 160ms ease,border-color 160ms ease,transfor
 .px-method-disclosure .px-disclosure-body{max-width:900px;padding:4px 30px 18px}
 .px-method-disclosure[open]>summary{border-bottom:0}
 .px-method-disclosure>summary:hover{background:none}.px-method-disclosure>summary:hover h2{color:#d6e2c9}
-@media(max-width:760px){.px-info-grid{gap:0}.px-terms-note{border-top:1px solid #ffffff12}.px-case-drawer>summary,.px-coordinate-inspector>summary{min-height:90px}.px-case-drawer>summary h2{font-size:16px}.px-case-open{font-size:10px}.px-method-disclosure>summary h2{font-size:12px}.px-visibility-note>summary,.px-terms-note>summary{padding:18px 0}.px-method-disclosure .px-disclosure-body{padding-left:0;padding-right:0}}
+@media(max-width:760px){.px-info-grid{gap:0}.px-terms-note{border-top:1px solid #ffffff12}.px-case-drawer>summary{min-height:90px}.px-case-drawer>summary h2{font-size:16px}.px-case-open{font-size:10px}.px-method-disclosure>summary h2{font-size:12px}.px-visibility-note>summary,.px-terms-note>summary{padding:18px 0}.px-method-disclosure .px-disclosure-body{padding-left:0;padding-right:0}}
 @media(prefers-reduced-motion:reduce){.px-note-plus{transition:none}}
 
 /* Align the map tools and supporting evidence to a shared layout rhythm. */
-.planetx-page .px-details-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:20px}
-.px-coordinate-inspector,.px-case-drawer{border-radius:10px;box-shadow:none}
-.px-coordinate-inspector>summary,.px-case-drawer>summary{min-height:96px;padding:20px 24px;align-items:center}
-.px-coordinate-inspector>summary>div,.px-case-drawer>summary>div{min-width:0}
-.px-coordinate-inspector .px-kicker,.px-case-drawer .px-kicker{margin:0 0 8px;line-height:1.2}
-.px-coordinate-inspector>summary h2,.px-case-drawer>summary h2{font-family:Manrope,sans-serif;font-size:18px;font-weight:600;line-height:1.4;letter-spacing:-.4px;margin:0}
-.px-coordinate-inspector .px-inspector-dot{display:none}
+.planetx-page .px-details-grid{grid-template-columns:minmax(0,1fr);gap:16px;margin-top:20px}
+.px-case-drawer{border-radius:10px;box-shadow:none}
+.px-case-drawer>summary{min-height:96px;padding:20px 24px;align-items:center}
+.px-case-drawer>summary>div{min-width:0}
+.px-case-drawer .px-kicker{margin:0 0 8px;line-height:1.2}
+.px-case-drawer>summary h2{font-family:Manrope,sans-serif;font-size:18px;font-weight:600;line-height:1.4;letter-spacing:-.4px;margin:0}
 .px-folder-icon{display:none}
-.px-coordinate-inspector .px-disclosure-chevron,.px-case-open{align-self:center;margin-left:auto;flex-shrink:0}
+.px-case-open{align-self:center;margin-left:auto;flex-shrink:0}
 .px-case-open{padding:7px 11px;border:1px solid #cbb17c30;border-radius:6px;font-size:11px}
 .px-evidence{margin-top:16px;border-radius:10px;background:#101b27}
 .ev-toggle{padding:20px 24px;gap:18px;min-height:102px}
@@ -1652,8 +1646,8 @@ button { transition:background-color 160ms ease,border-color 160ms ease,transfor
 .px-info-grid{margin-top:24px}
 @media(max-width:760px){
   .planetx-page .px-details-grid{grid-template-columns:1fr;gap:10px;margin-top:14px}
-  .px-coordinate-inspector>summary,.px-case-drawer>summary{min-height:82px;padding:18px}
-  .px-coordinate-inspector>summary h2,.px-case-drawer>summary h2{font-size:16px}
+  .px-case-drawer>summary{min-height:82px;padding:18px}
+  .px-case-drawer>summary h2{font-size:16px}
   .px-evidence{margin-top:10px}
   .ev-toggle{padding:18px;gap:12px;min-height:96px}
   .ev-toggle-copy strong{font-size:18px}
