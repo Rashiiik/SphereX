@@ -192,7 +192,10 @@ export function createMovingSearch({ fetchImpl = fetch, resources = metadataReso
     const key = JSON.stringify(['moving', object, ...[...params].sort()]);
     const cached = resources.get(key, now);
     if (cached) return cached;
-    const saved = store ? await store.get('moving', key) : null;
+    const stored = store ? await store.get('moving', key) : null;
+    // Empty results saved before Sun angles were added explain nothing, so search again.
+    const outdated = !action && stored?.result?.exposures?.length === 0 && !('dataThrough' in stored.result);
+    const saved = outdated ? null : stored;
     const age = entryAge(saved, movingEndDate(params), now);
     const savedAt = saved ? new Date(saved.savedAt).toISOString() : null;
     if (age === 'fresh') {
@@ -256,7 +259,9 @@ export function createMovingSearch({ fetchImpl = fetch, resources = metadataReso
     const release = resources.gate.acquire();
     try {
       const result = await run();
-      if (store && !result.trajectoryError) await store.put('moving', key, { query: new URLSearchParams([...params].sort()).toString(), object }, result);
+      // An empty result without a Sun angle means JPL failed; don't keep that for a day and a half.
+      const unexplained = result.exposures?.length === 0 && !result.sunAngle;
+      if (store && !result.trajectoryError && !unexplained) await store.put('moving', key, { query: new URLSearchParams([...params].sort()).toString(), object }, result);
       return result;
     } catch (err) {
       // Horizons or MOST outage: an older saved copy, clearly marked, beats an error.
