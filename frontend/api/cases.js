@@ -4,10 +4,26 @@
 //
 // POST /api/cases {kind, payload}   saves one record (rate-limited)
 // GET  /api/cases?kind=report       lists the 30 newest records of a kind
+// GET  /api/cases?kind=vote&tally=1 PlanetX case votes counted per case
+//      (latest vote per browser; view public.planetx_vote_tally)
 // Without SUPABASE_URL and SUPABASE_SERVICE_KEY the endpoint reports 503 and
-// the guide falls back to share links.
+// the guide falls back to share links (PlanetX keeps votes in the browser).
 
-const KINDS = ['patrol', 'case', 'report'];
+const KINDS = ['patrol', 'case', 'report', 'vote'];
+const VOTE_VERDICTS = ['something', 'nothing'];
+const CASE_ID = /^p9-ra\d{3}\.\d-dec[+-]\d{2}\.\d$/;
+const VOTER_ID = /^[a-z0-9-]{8,64}$/i;
+
+/** A PlanetX vote holds a case id, a verdict and an anonymous browser id; nothing else is kept. */
+export function cleanVote(payload) {
+  if (!payload || !CASE_ID.test(String(payload.caseId)) || !VOTE_VERDICTS.includes(payload.verdict) || !VOTER_ID.test(String(payload.voter))) return null;
+  const ra = Number(payload.raDeg), dec = Number(payload.decDeg);
+  return {
+    caseId: payload.caseId, verdict: payload.verdict, voter: String(payload.voter).toLowerCase(),
+    ...(Number.isFinite(ra) && ra >= 0 && ra < 360 ? { raDeg: ra } : {}),
+    ...(Number.isFinite(dec) && Math.abs(dec) <= 90 ? { decDeg: dec } : {})
+  };
+}
 const MAX_BODY_BYTES = 16 * 1024;
 const RATE_LIMIT = 12;
 const hits = new Map();
@@ -41,8 +57,19 @@ export function createCasesHandler({ env = process.env, fetchImpl = (...args) =>
     const headers = { apikey: key, ...(key.startsWith('eyJ') ? { Authorization: 'Bearer ' + key } : {}), Accept: 'application/json' };
     try {
       if (req.method === 'GET') {
-        const kind = new URL(req.url, 'http://localhost').searchParams.get('kind');
+        const params = new URL(req.url, 'http://localhost').searchParams;
+        const kind = params.get('kind');
         if (!KINDS.includes(kind)) { fail(400, `kind must be one of ${KINDS.join(', ')}.`, 'BAD_REQUEST'); return; }
+        if (kind === 'vote') {
+          if (params.get('tally') !== '1') { fail(400, 'Votes are only read as totals: use ?kind=vote&tally=1.', 'BAD_REQUEST'); return; }
+          const view = base.replace(/agent_records$/, 'planetx_vote_tally');
+          const response = await fetchImpl(`${view}?select=case_id,something,nothing&limit=500`, { headers, signal: AbortSignal.timeout(5000) });
+          if (!response.ok) { fail(502, 'Could not read vote totals.', 'STORE_ERROR'); return; }
+          const tallies = {};
+          for (const row of await response.json()) if (CASE_ID.test(String(row.case_id))) tallies[row.case_id] = { something: Number(row.something) || 0, nothing: Number(row.nothing) || 0 };
+          res.end(JSON.stringify({ tallies }));
+          return;
+        }
         const response = await fetchImpl(`${base}?kind=eq.${kind}&select=id,kind,payload,ra_deg,dec_deg,status,created_at&order=created_at.desc&limit=30`, { headers, signal: AbortSignal.timeout(5000) });
         if (!response.ok) { fail(502, 'Could not read saved records.', 'STORE_ERROR'); return; }
         res.end(JSON.stringify({ records: await response.json() }));
@@ -61,7 +88,8 @@ export function createCasesHandler({ env = process.env, fetchImpl = (...args) =>
         }
       } catch { fail(400, 'Send {kind, payload} as JSON (at most 16 KB).', 'BAD_REQUEST'); return; }
       if (!KINDS.includes(body?.kind) || !body.payload || typeof body.payload !== 'object' || Array.isArray(body.payload)) { fail(400, 'Send {kind, payload}.', 'BAD_REQUEST'); return; }
-      const payload = cleanPayload(body.payload);
+      const payload = body.kind === 'vote' ? cleanVote(body.payload) : cleanPayload(body.payload);
+      if (!payload) { fail(400, 'A vote needs {caseId, verdict: "something" | "nothing", voter}.', 'BAD_REQUEST'); return; }
       const ra = Number(payload.raDeg), dec = Number(payload.decDeg);
       const row = { kind: body.kind, payload, ra_deg: Number.isFinite(ra) ? ra : null, dec_deg: Number.isFinite(dec) && Math.abs(dec) <= 90 ? dec : null };
       const response = await fetchImpl(base, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify(row), signal: AbortSignal.timeout(5000) });
