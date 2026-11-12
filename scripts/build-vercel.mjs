@@ -12,7 +12,7 @@ const publicFiles = ['index.html', 'viewer.html', 'planetx.html', 'planetx.js', 
 publicFiles.push('moving-target.js', 'moving-worker.js', 'lib/moving-view.js', 'lib/moving-stack.js', 'lib/moving-psf.js',
   'lib/wavelength.js', 'lib/comet-native-fit.js', 'lib/comet-profile.js', 'lib/core-fill.js', 'lib/peak.js');
 publicFiles.push(...AGENT_PUBLIC_FILES);
-publicFiles.push('spectrum-explorer.js');
+publicFiles.push('spectrum-explorer.js', 'wavelength-guide.js');
 // The search loading screen and the constellation/distance lines it shows.
 publicFiles.push('search-loader.js', 'lib/constellation.js', 'lib/distance.js');
 publicFiles.push(...CONTEXT_PUBLIC_FILES);
