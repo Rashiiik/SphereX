@@ -23,7 +23,7 @@ const ms = value => reduced() ? Math.min(value, 250) : value;
 // Catalog identifiers that resolve reliably for the curated presets.
 const PRESET_LOOKUPS = { barnard: 'GJ 699', epsilon: 'eps Ind B', wise: 'WISEA J085510.74-071442.5', aurigae: 'RW Aur', draconis: 'R Dra' };
 
-let active = false, leaving = false, stage = 'intro', failed = false, ready = false;
+let active = false, leaving = false, stage = 'intro', failed = false, ready = false, cancelling = false;
 let targetShownAt = 0, openTimer = null, exitTimer = null, closeTimer = null, revealTimer = null;
 let target = null;
 let searchedName = '';         // what the visitor typed, shown instead of a catalog designation
@@ -88,7 +88,7 @@ function open({ instant = false } = {}) {
   clearTimeout(revealTimer); root.classList.remove('is-revealing');
   root.classList.add('is-searching');
   if (active && !leaving) return;
-  active = true; leaving = false; failed = false; ready = false; targetShownAt = 0;
+  active = true; leaving = false; failed = false; ready = false; cancelling = false; targetShownAt = 0;
   resetCard();
   startFacts();
   setProgress(0);
@@ -142,6 +142,20 @@ function abort() {
   clearTimeout(openTimer); openTimer = null;
   if (active) finish();
   else root.classList.remove('is-arriving', 'is-searching');
+}
+
+// Cancel leaves the in-flight archive request behind and returns to the search
+// page. The loader stays on screen until the browser commits the new document,
+// so the viewer never flashes half-loaded in between.
+function cancelSearch() {
+  if (cancelling) return;
+  cancelling = true;
+  active = false; leaving = false;
+  clearTimers(); clearTimeout(openTimer); openTimer = null;
+  clearTimeout(revealTimer); stopFacts();
+  window.dispatchEvent(new CustomEvent('sky:search-cancel'));
+  announce('Search cancelled. Returning to the search page.');
+  location.assign('/');
 }
 
 const lookupKey = name => name.normalize('NFKC').replace(/[’‘]/g, "'").trim().toLowerCase();
@@ -240,7 +254,8 @@ window.addEventListener('sky:loader-ready', () => {
   scheduleExit();
 });
 
-// Escape must not strand the viewer half-loaded; the loader leaves on its own.
-loader?.addEventListener('cancel', event => { if (active) event.preventDefault(); });
+// Cancel (or Escape) abandons the search and returns to the search page.
+$('search-cancel')?.addEventListener('click', cancelSearch);
+loader?.addEventListener('cancel', event => { event.preventDefault(); cancelSearch(); });
 
 if (root.classList.contains('is-arriving')) open({ instant: true });
