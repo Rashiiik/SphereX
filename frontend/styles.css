@@ -1710,3 +1710,24 @@ button { transition:background-color 160ms ease,border-color 160ms ease,transfor
 .px-casefile-note{margin-top:16px}
 .px-casefile-note a{text-decoration:underline;text-underline-offset:3px}
 @media(max-width:760px){.px-casefile-row,.px-casefile-table:has(.px-casefile-ai-col:not([hidden])) .px-casefile-row{grid-template-columns:1fr}.px-casefile-row-head{display:none}.px-casefile-verdict label{flex:1 1 100%}}
+
+.px-video-intro {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);
+  align-items:center;
+  gap:clamp(18px,4vw,56px);
+  padding:clamp(18px,3vw,36px);
+  margin-bottom:18px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:#141d2ef2;
+}
+.px-video-copy h2 { margin:0; font-size:clamp(24px,3vw,38px); line-height:1.15; letter-spacing:-.035em; }
+.px-video-copy p { max-width:34ch; margin:10px 0 18px; color:var(--muted); line-height:1.6; }
+.px-video-media video { display:block; width:100%; aspect-ratio:16/9; border-radius:7px; background:#080d18; }
+.px-video-sources { margin-top:10px; color:var(--muted); font-size:14px; line-height:1.55; }
+.px-video-sources summary { cursor:pointer; padding-block:4px; }
+.px-video-sources a { text-decoration:underline; text-underline-offset:3px; }
+@media (max-width:760px) {
+  .px-video-intro { grid-template-columns:1fr; }
+}

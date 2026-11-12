@@ -20,6 +20,30 @@
       <div class="px-status"><span class="px-status-dot"></span><span>MODELLED SKY REGION</span></div>
     </section>
 
+    <section class="px-video-intro" id="planetx-introduction" aria-labelledby="planetx-video-title">
+      <div class="px-video-copy">
+        <h2 id="planetx-video-title">Planet Nine in 30 seconds</h2>
+        <p>Why astronomers are looking beyond Neptune and how to explore the search on PlanetX.</p>
+        <button id="tour-restart" class="px-jump" type="button">Take the guided tour</button>
+      </div>
+      <div class="px-video-media">
+        <video controls playsinline preload="none" poster="media/planetx-intro.jpg" aria-labelledby="planetx-video-title">
+          <source src="media/planetx-intro.mp4" type="video/mp4">
+          <track kind="captions" src="media/planetx-intro.vtt" srclang="en" label="English" default>
+          <a href="media/planetx-intro.mp4">Download the PlanetX introduction</a>
+        </video>
+        <details class="px-video-sources">
+          <summary>Transcript and NASA sources</summary>
+          <p>Beyond Neptune, icy bodies circle the Sun in the Kuiper Belt. Some distant objects have orbits that point in similar directions. Why? An unseen planet’s gravity could explain the pattern. Planet Nine remains unconfirmed. On PlanetX, brighter tiles show where the model gives higher odds. Open a case file and vote on whether it merits follow-up. Then explore the evidence for and against the Planet Nine hypothesis.</p>
+          <ul>
+            <li><a href="https://science.nasa.gov/solar-system/planet-x/">Hypothetical Planet X · NASA Science</a></li>
+            <li><a href="https://science.nasa.gov/resource/neptune-full-disk-view/">Voyager 2 image of Neptune · NASA/JPL</a></li>
+            <li><a href="https://science.nasa.gov/resource/kuiper-belt-object-arrokoth-2014-mu69/">New Horizons image of Arrokoth · NASA/JHUAPL/SwRI</a></li>
+          </ul>
+        </details>
+      </div>
+    </section>
+
     <section class="px-map-card" aria-labelledby="map-title">
       <div class="px-map-head"><div><p class="px-kicker">ALL-SKY PROBABILITY</p><h2 id="map-title">Where to look</h2></div><div class="px-map-actions"><div class="px-map-action-row"><a id="jump-to-coordinate" class="px-jump" role="link" aria-disabled="true" title="Select a tile on the map first">Jump to coordinate <span aria-hidden="true">↗</span></a><div class="px-layer-toggle" role="radiogroup" aria-label="Map layer"><label><input type="radio" name="px-layer" value="model" checked> Model probability</label><label><input type="radio" name="px-layer" value="community"> Community evidence</label></div></div><div class="px-map-action-row px-map-overlays"><label class="px-check"><input id="ecliptic-toggle" type="checkbox" checked> Ecliptic</label><label class="px-check"><input id="grid-toggle" type="checkbox" checked> Coordinate grid</label></div></div></div>
       <div class="px-map-wrap"><canvas id="planetx-map" tabindex="0" role="img" aria-label="All-sky probability map for the hypothetical Planet Nine. Right ascension increases from right to left, declination runs north to south. Numbered rings mark suspicion patches. Select a cell for details."></canvas><div class="px-map-tooltip" id="map-tooltip" role="status" hidden></div><div class="px-declination-labels"><span>+90° N</span><span>0°</span><span>−90° S</span></div></div>
@@ -49,5 +73,6 @@
   </main>
   <script type="module" src="planetx.js"></script>
   <script type="module" src="aladin-context.js"></script>
+  <script type="module" src="onboarding.js"></script>
 </body>
 </html>
