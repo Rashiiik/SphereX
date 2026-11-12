@@ -903,9 +903,7 @@ button { transition:background-color 160ms ease,border-color 160ms ease,transfor
 .home-page .home-viewer-link { border:0; background:transparent; color:#fff; min-height:44px; }
 .home-page .home-main { min-height:calc(100svh - 92px); padding:64px 6%; display:flex; align-items:center; justify-content:center; }
 .home-page .home-search { width:min(100%,760px); min-height:0; padding:0 0 8svh; }
-.home-page .home-search > .eyebrow { justify-content:center; color:var(--muted); font-size:11px; letter-spacing:1.8px; margin-bottom:22px; }
-.home-page .home-search h1 { text-align:center; font-size:clamp(36px,5vw,52px); letter-spacing:-2px; margin:0 0 16px; line-height:1.15; }
-.home-description { color:var(--muted); text-align:center; font-size:17px; line-height:1.6; margin:0 0 36px; }
+.home-page .home-search h1 { text-align:center; font-size:clamp(36px,5vw,52px); letter-spacing:-2px; margin:0 0 28px; line-height:1.15; }
 .home-page .home-search .target-search-row { padding:8px; border:1px solid var(--line); border-radius:12px; background:#141d2ef2; box-shadow:0 12px 40px #0004; gap:8px; }
 .home-page .target-name-fields { margin:0; padding:0; }
 .home-page .search-field-label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
@@ -1107,6 +1105,22 @@ button { transition:background-color 160ms ease,border-color 160ms ease,transfor
 .preview-loading[open] { animation:loader-in 900ms cubic-bezier(.4,0,.2,1) both; }
 .preview-loading.is-instant[open] { animation:none; }
 .preview-loading.is-leaving { opacity:0; }
+.loader-cancel {
+  position:absolute;
+  z-index:1;
+  inset-block-start:max(20px,env(safe-area-inset-top));
+  inset-inline-end:max(20px,env(safe-area-inset-right));
+  min-height:44px;
+  padding:8px 16px;
+  border:1px solid #eef2f85c;
+  border-radius:999px;
+  background:#141d2e;
+  color:var(--loader-ink);
+  font-size:14px;
+}
+.loader-cancel:hover { background:#263e45; }
+.loader-cancel:focus-visible { outline:2px solid var(--loader-glow); outline-offset:3px; }
+.is-embed .loader-cancel { display:none; }
 .loader-stage { position:relative; width:min(380px,82vw,52dvh); aspect-ratio:1; display:grid; place-items:center; text-align:center; color:var(--loader-ink); }
 .loader-ring { position:absolute; inset:0; width:100%; height:100%; overflow:visible; transform:rotate(-90deg); opacity:0; animation:loader-rise 1600ms 200ms cubic-bezier(.22,1,.36,1) forwards; }
 .loader-ring circle { fill:none; }
@@ -1462,8 +1476,41 @@ button { transition:background-color 160ms ease,border-color 160ms ease,transfor
    planetx.html opt in) slides the page content sideways while the active pill
    glides across the tab bar. Each page's main has its own name, so the direction
    follows which page is leaving. */
-.site-header .project-tabs a{padding:8px 16px}
-@media(max-width:760px){.site-header .project-tabs a{padding:7px 12px}}
+html:has(.project-tabs) { scrollbar-gutter:stable both-edges; }
+.home-page .site-header:has(.project-tabs) {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  align-items:center;
+  gap:8px;
+  height:92px;
+  min-height:92px;
+  padding:0 5%;
+}
+.site-header:has(.project-tabs) > .brand { justify-self:start; }
+.site-header:has(.project-tabs) > .home-viewer-link { grid-column:3; grid-row:1; justify-self:end; white-space:nowrap; }
+.home-page .site-header .project-tabs {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-column:2;
+  grid-row:1;
+  width:196px;
+  gap:4px;
+  margin:0;
+  padding:4px;
+  font-size:14px;
+}
+.home-page .site-header .project-tabs a { padding:9px 4px; line-height:20px; text-align:center; font-weight:700; }
+@media(max-width:540px) {
+  .home-page .site-header:has(.project-tabs) {
+    grid-template-rows:44px 46px;
+    height:106px;
+    min-height:106px;
+    gap:0;
+    padding-block:8px;
+  }
+  .home-page .site-header .project-tabs { grid-row:2; }
+  .home-page .home-main { min-height:calc(100svh - 106px); }
+}
 .project-tabs{view-transition-name:project-tabs}
 .project-tabs a[aria-current=page]{view-transition-name:project-tab-active}
 .home-main{view-transition-name:home-main}
@@ -1739,6 +1786,50 @@ button { transition:background-color 160ms ease,border-color 160ms ease,transfor
 .px-video-sources ul { margin:0; padding-left:18px; }
 .px-video-sources li + li { margin-top:8px; }
 .px-video-sources a { text-decoration:underline; text-underline-offset:3px; }
+
+.home-page .home-search .target-search-row {
+  grid-template-columns:minmax(0,1fr) auto auto;
+}
+.home-page .home-search .target-search-row:has(#coordinate-fields:not([hidden])) {
+  grid-template-columns:minmax(0,1fr) auto auto;
+}
+.search-help-button {
+  display:grid;
+  place-items:center;
+  min-width:44px;
+  min-height:52px;
+  padding:0;
+  border:0;
+  border-radius:6px;
+  background:transparent;
+  color:var(--ink);
+  font-size:14px;
+  font-weight:700;
+}
+.search-help-button:hover { background:#ffffff12; }
+.search-help-button span { display:grid; place-items:center; width:20px; height:20px; border:1px solid currentColor; border-radius:50%; line-height:1; }
+.viewer-search .search-help-button { display:none; }
+.search-help {
+  position-area:bottom span-left;
+  position-try-fallbacks:flip-block, flip-inline;
+  width:min(330px,calc(100vw - 32px));
+  padding:14px 16px;
+  border:1px solid #344259;
+  border-radius:8px;
+  background:#141d2e;
+  color:#e6edf7;
+  font-size:14px;
+  line-height:1.55;
+}
+.search-help p { margin:0; }
+.search-help p + p { margin-top:8px; color:#acb9cc; }
+@media(max-width:600px) {
+  .home-page .home-search .target-search-row:has(#coordinate-fields:not([hidden])) {
+    grid-template-columns:minmax(0,1fr) auto;
+  }
+  .home-page .target-search-row:has(#coordinate-fields:not([hidden])) .coordinate-fields { grid-column:1 / -1; }
+  .home-page .target-search-row:has(#coordinate-fields:not([hidden])) > .primary-button { width:100%; }
+}
 @media (max-width:760px) {
   .px-video-intro { grid-template-columns:1fr; }
 }

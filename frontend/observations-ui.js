@@ -134,8 +134,12 @@ for (const id of ['search-start', 'search-end', 'search-release', 'search-detect
     scheduleFilterSearch();
   });
 }
-$('cancel-search').addEventListener('click', () => {
+function cancelObservationSearch() {
   clearTimeout(filterTimer); controller?.abort(); requestNumber++;
+}
+window.addEventListener('sky:search-cancel', cancelObservationSearch);
+$('cancel-search').addEventListener('click', () => {
+  cancelObservationSearch();
   searchFailed = false; setBusy(false); $('search-error').hidden = true;
   $('search-status').textContent = 'Search cancelled.';
   emit('sky:observations-loaded', { observations: [], targetName, position: { ...position }, failed: true });

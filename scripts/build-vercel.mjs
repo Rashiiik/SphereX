@@ -15,6 +15,7 @@ publicFiles.push(...AGENT_PUBLIC_FILES);
 publicFiles.push('spectrum-explorer.js', 'wavelength-guide.js');
 // The search loading screen and the constellation/distance lines it shows.
 publicFiles.push('search-loader.js', 'lib/constellation.js', 'lib/distance.js');
+publicFiles.push('media/planetx-intro.jpg', 'media/planetx-intro.mp4', 'media/planetx-intro.vtt');
 publicFiles.push(...CONTEXT_PUBLIC_FILES);
 // Start clean so functions dropped or merged since the last build do not linger.
 await rm(output, { recursive: true, force: true });
@@ -35,10 +36,11 @@ for (const file of publicFiles) {
       if (!published.has(target)) missing.push(`${file} imports ${target}`);
     }
   }
-  // Pages load their entry modules and stylesheets by tag, not by import.
+  // Pages load their entry modules, stylesheets and media by tag, not by import.
   for (const file of publicFiles.filter(name => name.endsWith('.html'))) {
     const source = await readFile(path.join(frontend, file), 'utf8');
-    for (const [, reference] of source.matchAll(/<(?:script|link)\b[^>]*?\s(?:src|href)="([^"]+)"/g)) {
+    const assetTags = source.matchAll(/<(?:script|link|video|source|track)\b[^>]*>/g);
+    for (const [, reference] of Array.from(assetTags).flatMap(([tag]) => [...tag.matchAll(/\s(?:src|href|poster)="([^"]+)"/g)])) {
       if (/^(?:[a-z]+:|\/\/|#|\/$)/i.test(reference)) continue;
       const target = path.posix.normalize(path.posix.join(path.posix.dirname(file), reference.split(/[?#]/)[0].replace(/^\//, '')));
       if (!published.has(target)) missing.push(`${file} loads ${target}`);
