@@ -324,7 +324,7 @@ footer p,footer>span{font-size:15px;color:#59695e}
 .metadata-actions a{display:inline-flex;align-items:center}
 .quality-description,.quality-inspection p{font-size:16px;line-height:1.8}
 .quality-inspection h4{font-size:18px;margin:24px 0 18px}
-.quality-counts{padding:20px;background:white;border:1px solid var(--line);border-radius:8px}
+.quality-counts{padding:20px;background:var(--white);border:1px solid var(--line);border-radius:8px}
 .results-pagination{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-top:20px}
 .results-pagination p{font-size:15px;color:#53644c}
 @media(min-width:1300px){.observation-filters{grid-template-columns:1.25fr 1.4fr 1fr 1fr}.observation-filters .primary-button{grid-column:1/-1}}
@@ -490,7 +490,7 @@ footer p,footer>span{font-size:15px;color:#59695e}
 .target-search .coordinate-fields label > span { display: inline; margin-left: 4px; }
 .target-search .moving-fields { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; margin-top: 16px; }
 .target-search .moving-fields label { display: grid; gap: 8px; flex: 1 1 160px; }
-.target-search .moving-fields button, #moving-cancel, #moving-choices button { min-height: 48px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 6px; background: white; }
+.target-search .moving-fields button, #moving-cancel, #moving-choices button { min-height: 48px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--white); color: var(--ink); }
 .target-quick-picks { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 .target-quick-picks > span { font-size: 14px; color: var(--muted); margin-right: 4px; }
 .target-quick-picks button { min-height: 44px; border: 1px solid var(--line); border-radius: 24px; padding: 8px 14px; background: transparent; font-size: 14px; }
@@ -672,6 +672,8 @@ footer p,footer>span{font-size:15px;color:#59695e}
 .viewer-page .observation-detail-row > td { background:#202a30; }
 .viewer-page .quality-badge { background:#29373d; color:#d5e4df; border-color:#465a55; }
 .viewer-page .metadata-list dt,.viewer-page .index-update-status p { color:var(--muted); }
+.viewer-page .quality-counts { background:#182025; }
+.viewer-page .quality-counts dd { color:var(--ink); font-variant-numeric:tabular-nums; }
 .viewer-page .observation-table td small { color:var(--muted); }
 .viewer-page .search-status-row p { color:var(--muted); }
 .viewer-page .calibration-note { background:#3a3024; color:#efd2a8; border-color:#a37c48; }
@@ -729,7 +731,7 @@ footer p,footer>span{font-size:15px;color:#59695e}
 .home-page .target-autocomplete-option:hover, .home-page .target-autocomplete-option[aria-selected="true"] { background:#263e45; }
 .viewer-page .target-autocomplete { background:#17201d; color:var(--ink); border-color:#40534a; }
 .viewer-page .target-autocomplete-option:hover, .viewer-page .target-autocomplete-option[aria-selected="true"] { background:#25342d; }
-.home-page :is(.moving-fields button,#moving-choices button) { background:#172438; color:var(--ink); }
+.home-page :is(.moving-fields button,#moving-cancel,#moving-choices button) { background:#172438; color:var(--ink); }
 .home-page .home-viewer-link { color:var(--teal); }
 .home-page :is(.brand-sub,.eyebrow,.coordinate-help,.search-field-label) { color:var(--muted); }
 @media(prefers-reduced-motion:reduce) { .home-page::before,.home-page::after,.preview-loading::before,.preview-loading::after { animation:none; will-change:auto; } }
@@ -1450,3 +1452,24 @@ button { transition:background-color 160ms ease,border-color 160ms ease,transfor
 .spot-mark.is-selected .source-mark-ring::before { border-width:2.5px; -webkit-mask:none; mask:none; }
 .spot-mark.is-selected .source-mark-ring { filter:drop-shadow(0 0 1px #101b20) drop-shadow(0 0 6px currentColor); }
 .spot-mark.is-selected .spot-remove { opacity:1; }
+
+/* SPHEREx ↔ PlanetX tab switch: a cross-document view transition (index.html and
+   planetx.html opt in) slides the page content sideways while the active pill
+   glides across the tab bar. Each page's main has its own name, so the direction
+   follows which page is leaving. */
+.site-header .project-tabs a{padding:8px 16px}
+@media(max-width:760px){.site-header .project-tabs a{padding:7px 12px}}
+.project-tabs{view-transition-name:project-tabs}
+.project-tabs a[aria-current=page]{view-transition-name:project-tab-active}
+.home-main{view-transition-name:home-main}
+.px-main{view-transition-name:px-main}
+::view-transition-group(*),::view-transition-old(root),::view-transition-new(root){animation-duration:560ms;animation-timing-function:cubic-bezier(.65,0,.35,1)}
+::view-transition-old(home-main){animation:tab-slide-out-left 560ms cubic-bezier(.65,0,.35,1) both}
+::view-transition-new(px-main){animation:tab-slide-in-right 560ms cubic-bezier(.65,0,.35,1) both}
+::view-transition-old(px-main){animation:tab-slide-out-right 560ms cubic-bezier(.65,0,.35,1) both}
+::view-transition-new(home-main){animation:tab-slide-in-left 560ms cubic-bezier(.65,0,.35,1) both}
+@keyframes tab-slide-out-left{to{transform:translateX(-40vw);opacity:0}}
+@keyframes tab-slide-in-right{from{transform:translateX(40vw);opacity:0}}
+@keyframes tab-slide-out-right{to{transform:translateX(40vw);opacity:0}}
+@keyframes tab-slide-in-left{from{transform:translateX(-40vw);opacity:0}}
+@media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
