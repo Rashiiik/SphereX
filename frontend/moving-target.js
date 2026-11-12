@@ -151,7 +151,18 @@ window.addEventListener('sky:moving-search-requested', async () => {
       throw new Error(data.error || 'Moving-object search failed.');
     }
     search = data;
-    if (!data.exposures.length) { status.setAttribute('data-error', 'true'); status.textContent = 'No public exposures matched this object and date range.'; return; }
+    if (!data.exposures.length) {
+      status.setAttribute('data-error', 'true');
+      const objectName = data.name || form.elements.object.value;
+      const startDate = form.elements.startDate.value, endDate = form.elements.endDate.value;
+      status.textContent = `No public SPHEREx frames matched ${objectName} from ${startDate} to ${endDate}. SPHEREx surveys the whole sky, but it does not continuously track moving objects; coverage depends on when it scans ${objectName}'s changing position. Try another date range.`;
+      const link = document.createElement('a');
+      link.href = 'https://irsa.ipac.caltech.edu/applications/MOST/';
+      link.target = '_blank'; link.rel = 'noopener noreferrer';
+      link.textContent = ' Check IRSA’s Moving Object Search Tool.';
+      $('choices').append(link);
+      return;
+    }
     const detectors = [...new Set(data.exposures.map(e => e.detector))].sort();
     detector.replaceChildren(...detectors.map(d => new Option('D' + d, d)));
     $('selection').hidden = false;
