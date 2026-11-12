@@ -1162,6 +1162,8 @@ button { transition:background-color 160ms ease,border-color 160ms ease,transfor
 .viewer-toolbar { margin:10px 0 0; justify-content:flex-end; }
 .viewer-toolbar .canvas-button.icon-button { width:auto; gap:7px; padding:0 12px; transition:transform 140ms cubic-bezier(.23,1,.32,1),background 140ms ease,border-color 140ms ease; }
 .viewer-toolbar .canvas-button:active { transform:scale(.97); }
+/* Download and Fullscreen show the icon alone; the name is in aria-label and title. */
+.viewer-toolbar :is(#export-sky-png,#expand-button).canvas-button.icon-button { padding:0; aspect-ratio:1; }
 @media(max-width:560px) { .preview-loading { padding:24px; } .hud-loading-corner-top { top:18px; left:18px; } .hud-loading-corner-bottom { bottom:18px; right:18px; } .loader-target-line { letter-spacing:.22em; } }
 @media(prefers-reduced-motion:reduce) {
   .preview-loading, .loader-wordmark, .loader-target, .loader-fact, .loader-fact-text, .loader-ring-fill, .home-page .site-header, .home-page .home-main, .viewer-page > :not(dialog) { transition-duration:250ms; transition-delay:0s !important; }
