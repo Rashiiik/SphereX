@@ -134,16 +134,12 @@ for (const id of ['search-start', 'search-end', 'search-release', 'search-detect
     scheduleFilterSearch();
   });
 }
-function cancelActiveSearch() {
+$('cancel-search').addEventListener('click', () => {
   clearTimeout(filterTimer); controller?.abort(); requestNumber++;
   searchFailed = false; setBusy(false); $('search-error').hidden = true;
   $('search-status').textContent = 'Search cancelled.';
   emit('sky:observations-loaded', { observations: [], targetName, position: { ...position }, failed: true });
-}
-$('cancel-search').addEventListener('click', cancelActiveSearch);
-// The full-screen loader's Cancel button abandons the same request before it
-// returns to the search page.
-window.addEventListener('sky:search-cancel', cancelActiveSearch);
+});
 $('result-sort').addEventListener('change', () => { page = 0; renderRows(); });
 $('results-previous').addEventListener('click', () => { page--; renderRows(); });
 $('results-next').addEventListener('click', () => { page++; renderRows(); });
