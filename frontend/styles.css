@@ -1480,7 +1480,14 @@ button { transition:background-color 160ms ease,border-color 160ms ease,transfor
 @media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
 
 /* PlanetX suspicion case files: map layer toggle, case list, case page and votes. */
-.px-map-actions{flex-wrap:wrap;justify-content:flex-end}
+.px-map-actions{flex-direction:column;align-items:flex-end;gap:10px}
+.px-map-action-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:12px 18px}
+.px-map-overlays{padding-right:4px}
+.px-details-grid{grid-template-columns:1fr}
+.px-jump{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border:1px solid #e2bd7266;border-radius:999px;background:#e2bd7214;color:#f3e3b2;font-size:12px;font-weight:600;text-decoration:none;white-space:nowrap;cursor:pointer}
+.px-jump:hover,.px-jump:focus-visible{background:#e2bd7229;outline:none;box-shadow:0 0 0 2px #d0c18466}
+.px-jump[aria-disabled="true"]{opacity:.42;cursor:not-allowed;border-color:#ffffff22;background:transparent;color:#a9b6b3;box-shadow:none}
+@media(max-width:760px){.px-map-actions,.px-map-action-row{align-items:flex-start;justify-content:flex-start}}
 .px-layer-toggle{display:inline-flex;padding:3px;border:1px solid #ffffff1c;border-radius:999px;background:#0b1522}
 .px-layer-toggle label{position:relative;padding:6px 12px;border-radius:999px;cursor:pointer;color:#a9b6b3;font-size:12px;white-space:nowrap}
 .px-layer-toggle input{position:absolute;opacity:0;pointer-events:none}
@@ -1515,3 +1522,51 @@ button { transition:background-color 160ms ease,border-color 160ms ease,transfor
 .px-vote-tally .px-vote-note{color:#8fa09f;font-size:12px}
 .px-case-main .px-aladin-context{margin-top:18px}
 @media(max-width:760px){.px-map-head{flex-direction:column;align-items:flex-start}.px-map-actions{justify-content:flex-start;gap:10px}.px-case-grid,.px-vote{grid-template-columns:1fr}.px-vote>div:first-child{grid-row:auto}}
+
+/* PlanetX case file in the viewer (planetx-casefile.js), below Star Details. */
+.px-casefile{display:block}
+.px-casefile h3{margin:4px 0 6px;font-size:20px}
+.px-casefile h4{margin:0 0 8px;font-size:15px}
+.px-casefile h5{margin:14px 0 6px;font-size:13px;letter-spacing:.4px}
+.px-casefile-muted,.px-casefile-hint{color:var(--muted);font-size:13px;line-height:1.6;margin:6px 0}
+.px-casefile-badge{display:inline-block;margin:0;padding:3px 9px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:1.4px}
+.px-casefile-badge.is-public{border-color:#e2bd7299;color:#f3e3b2;background:#e2bd7214}
+.px-casefile-tally{margin:12px 0 4px}
+.px-casefile-tally p{margin:8px 0 0;font-size:13px}
+.px-casefile-history,.px-casefile-form{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.px-casefile-summary{margin:0 0 10px;font-size:14px}
+.px-casefile-suspect-summary,.px-casefile-recent{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.px-casefile-suspect-summary li,.px-casefile-recent li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.px-casefile-suspect-summary small,.px-casefile-recent small{color:var(--muted)}
+.px-casefile-spot{display:block;margin:12px 0 0;font-size:14px;font-weight:600}
+.px-casefile-spot select{display:block;width:100%;max-width:520px;margin:8px 0 4px;padding:9px}
+.px-casefile-table{margin:14px 0 8px}
+.px-casefile-row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.1fr);gap:8px 16px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.px-casefile-table:has(.px-casefile-ai-col:not([hidden])) .px-casefile-row{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1.1fr)}
+.px-casefile-row-head{padding-top:0;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase}
+.px-casefile-row strong{display:block;font-size:14px}
+.px-casefile-row small{display:block;margin-top:3px;color:var(--muted);font-size:12px;line-height:1.5}
+.px-casefile-choices{display:flex;flex-wrap:wrap;gap:6px}
+.px-casefile-choices label{position:relative;display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;font-size:12px;cursor:pointer;white-space:nowrap}
+.px-casefile-choices input{position:absolute;opacity:0;pointer-events:none}
+.px-casefile-choices label:has(input:checked){border-color:var(--teal);background:color-mix(in srgb,var(--teal) 16%,transparent)}
+.px-casefile-choices label:has(input:focus-visible){outline:2px solid var(--teal);outline-offset:2px}
+.px-casefile-mark{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;font-size:11px;font-weight:700;background:#ffffff14;flex:none}
+.px-casefile-mark.is-ruled_out{color:#f0a48c}
+.px-casefile-mark.is-supported{color:#9fd8a0}
+.px-casefile-mark.is-unsure{color:#c9c49f}
+.px-casefile-ai-answer{display:flex;gap:8px;align-items:flex-start;font-size:12px;line-height:1.5}
+.px-casefile-ai{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:12px 0}
+.px-casefile-ai p{flex:1 1 260px;margin:0}
+.px-casefile-verdict{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 4px;padding:0;border:0}
+.px-casefile-verdict legend{margin-bottom:8px;font-size:14px;font-weight:600}
+.px-casefile-verdict label{position:relative;display:flex;flex-direction:column;gap:2px;min-width:180px;padding:12px 14px;border:1px solid var(--line);border-radius:9px;cursor:pointer}
+.px-casefile-verdict input{position:absolute;opacity:0;pointer-events:none}
+.px-casefile-verdict small{color:var(--muted);font-size:12px}
+.px-casefile-verdict label:has(input[value=something]:checked){border-color:#fbd07c;background:#fbd07c1c}
+.px-casefile-verdict label:has(input[value=nothing]:checked){border-color:#9fb4ba;background:#9fb4ba1c}
+.px-casefile-verdict label:has(input:focus-visible){outline:2px solid var(--teal);outline-offset:2px}
+.px-casefile-form .primary-button:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.px-casefile-note{margin-top:16px}
+.px-casefile-note a{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:760px){.px-casefile-row,.px-casefile-table:has(.px-casefile-ai-col:not([hidden])) .px-casefile-row{grid-template-columns:1fr}.px-casefile-row-head{display:none}.px-casefile-verdict label{flex:1 1 100%}}

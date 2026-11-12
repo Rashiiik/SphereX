@@ -17,7 +17,7 @@ import { encodeViewState, decodeViewState, viewStateSignature, DEFAULT_VIEW_STAT
 import { parseSbident, raToSbident, decToSbident, createKnownObjectsHandler } from '../api/known-objects.js';
 import { createAgentHandler, capabilitiesOf, CRITIC_PROMPT } from '../api/agent.js';
 import { parseVerdict, createVisionHandler } from '../api/agent-vision.js';
-import { cleanPayload, cleanVote, createCasesHandler } from '../api/cases.js';
+import { cleanPayload, cleanVote, cleanFinding, createCasesHandler } from '../api/cases.js';
 import { parsePopulation, binRemaining } from '../../scripts/planet-nine-region.mjs';
 import { AGENT_PUBLIC_FILES } from '../agent-assets.js';
 import { readFile, access } from 'node:fs/promises';
@@ -428,4 +428,48 @@ test('every guide module is published and exists', async () => {
   }
   const html = await readFile(new URL('../viewer.html', import.meta.url), 'utf8');
   for (const id of ['spot-layer', 'agent-notice', 'ai-guide-activity', 'ai-guide-spots', 'ai-guide-more']) assert.match(html, new RegExp(`id="${id}"`));
+});
+
+test('PlanetX votes accept candidate tiles; findings keep only answers, verdict, AI read and spot', async () => {
+  const voter = '7f1c2a9e-3b4d-4c5e-8f60-123456789abc';
+  assert.equal(cleanVote({ caseId: 't9-ra062.5-dec+12.5', verdict: 'something', voter }).caseId, 't9-ra062.5-dec+12.5');
+  assert.equal(cleanVote({ caseId: 'x9-ra062.5-dec+12.5', verdict: 'something', voter }), null);
+  const finding = cleanFinding({
+    caseId: 't9-ra062.5-dec+12.5', verdict: 'something', voter, note: 'call me', email: 'x@y.z',
+    answers: { glitch: 'ruled_out', known_star: 'supported', variable_star: 'maybe', hacked: 'ruled_out' },
+    ai: { label: 'known object', suspects: { known_star: 'supported', glitch: 'bogus' }, extra: 1 },
+    spot: { raDeg: 62.512345678, decDeg: 12.5, radiusArcsec: 30 }
+  });
+  assert.deepEqual(finding, {
+    caseId: 't9-ra062.5-dec+12.5', verdict: 'something', voter,
+    answers: { glitch: 'ruled_out', known_star: 'supported' },
+    ai: { label: 'known object', suspects: { known_star: 'supported' } },
+    spot: { raDeg: 62.51235, decDeg: 12.5, radiusArcsec: 30 }, raDeg: 62.51235, decDeg: 12.5
+  });
+  assert.equal(cleanFinding({ caseId: 'p9-ra062.5-dec+12.5', verdict: 'maybe', voter }), null);
+  assert.deepEqual(cleanFinding({ caseId: 'p9-ra062.5-dec+12.5', verdict: 'nothing', voter, spot: { raDeg: 999, decDeg: 0 } }).spot, null);
+
+  const env = { SUPABASE_URL: 'https://x.supabase.co', SUPABASE_SERVICE_KEY: 'sb_secret' };
+  let sent;
+  const fetchImpl = async (url, options = {}) => {
+    sent = { url, body: options.body && JSON.parse(options.body) };
+    return url.includes('kind=eq.finding')
+      ? { ok: true, json: async () => [{ payload: { caseId: 'p9-ra062.5-dec+12.5', voter, verdict: 'nothing', answers: { glitch: 'supported' }, ai: null, spot: null }, created_at: '2026-11-13T10:00:00Z' }] }
+      : { ok: true, json: async () => [{ id: 11 }] };
+  };
+  let res = response();
+  await createCasesHandler({ env, fetchImpl })(request('POST', { kind: 'finding', payload: { caseId: 'p9-ra062.5-dec+12.5', verdict: 'something', voter, answers: { glitch: 'ruled_out' }, spot: { raDeg: 62.5, decDeg: 12.5 } } }, { headers: { 'x-forwarded-for': '10.0.0.21' } }), res);
+  assert.equal(res.statusCode, 201);
+  assert.equal(sent.body.kind, 'finding');
+  assert.equal(sent.body.ra_deg, 62.5);
+  res = response();
+  await createCasesHandler({ env, fetchImpl })(request('GET', undefined, { url: '/api/cases?kind=finding&caseId=p9-ra062.5-dec%2B12.5' }), res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(sent.url, 'https://x.supabase.co/rest/v1/agent_records?kind=eq.finding&payload->>caseId=eq.p9-ra062.5-dec%2B12.5&select=payload,created_at&order=created_at.desc&limit=20');
+  const body = JSON.parse(res.body);
+  assert.deepEqual(body.findings, [{ verdict: 'nothing', answers: { glitch: 'supported' }, ai: null, spot: null, createdAt: '2026-11-13T10:00:00Z' }]);
+  assert.ok(!JSON.stringify(body).includes(voter));
+  res = response();
+  await createCasesHandler({ env, fetchImpl })(request('GET', undefined, { url: '/api/cases?kind=finding' }), res);
+  assert.equal(res.statusCode, 400);
 });

@@ -810,6 +810,15 @@ function mount() {
     window.dispatchEvent(new CustomEvent('sky:open-agent'));
     input.focus();
   });
+  // Another panel (the PlanetX case file) asks the guide something about a spot.
+  window.addEventListener('sky:agent-prompt-requested', event => {
+    const { text, spot } = event.detail || {};
+    if (!text || running) { event.detail?.respond?.(false); return; }
+    if (Number.isInteger(spot)) { attached.add(spot); renderChips(); }
+    window.dispatchEvent(new CustomEvent('sky:open-agent'));
+    submit(String(text));
+    event.detail?.respond?.(true);
+  });
   window.addEventListener('sky:case-updated', event => {
     const summary = event.detail?.case;
     if (summary && (!event.detail.quiet || caseCards.get(summary.spot)?.isConnected)) renderCase(summary);

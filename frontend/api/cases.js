@@ -6,13 +6,43 @@
 // GET  /api/cases?kind=report       lists the 30 newest records of a kind
 // GET  /api/cases?kind=vote&tally=1 PlanetX case votes counted per case
 //      (latest vote per browser; view public.planetx_vote_tally)
+// GET  /api/cases?kind=finding&caseId=… the 20 newest PlanetX case-file
+//      submissions for one case, without the voter id
 // Without SUPABASE_URL and SUPABASE_SERVICE_KEY the endpoint reports 503 and
 // the guide falls back to share links (PlanetX keeps votes in the browser).
+//
+// PlanetX case ids are "p9-…" (public suspicion patches) or "t9-…" (any other
+// 5° tile; the team promotes well-backed tiles to public case files).
 
-const KINDS = ['patrol', 'case', 'report', 'vote'];
+const KINDS = ['patrol', 'case', 'report', 'vote', 'finding'];
 const VOTE_VERDICTS = ['something', 'nothing'];
-const CASE_ID = /^p9-ra\d{3}\.\d-dec[+-]\d{2}\.\d$/;
+const CASE_ID = /^(p9|t9)-ra\d{3}\.\d-dec[+-]\d{2}\.\d$/;
 const VOTER_ID = /^[a-z0-9-]{8,64}$/i;
+// The AI guide's suspects (lib/case-file.js); a finding answers each one.
+const SUSPECT_KEYS = ['glitch', 'colour_shift', 'known_star', 'proper_motion_star', 'known_asteroid', 'variable_star', 'distant_unknown'];
+const ANSWERS = ['ruled_out', 'supported', 'unsure'];
+const AI_STATUSES = ['ruled_out', 'supported', 'open'];
+const FINDINGS_LIMIT = 20;
+
+const statusMap = (value, allowed) => Object.fromEntries(SUSPECT_KEYS.filter(key => allowed.includes(value?.[key])).map(key => [key, value[key]]));
+
+/**
+ * A PlanetX case-file submission: the person's answer per suspect, their
+ * verdict, the AI's read of the same spot if they looked, and where the spot
+ * is. No free text is kept.
+ */
+export function cleanFinding(payload) {
+  if (!payload || !CASE_ID.test(String(payload.caseId)) || !VOTE_VERDICTS.includes(payload.verdict) || !VOTER_ID.test(String(payload.voter))) return null;
+  const answers = statusMap(payload.answers, ANSWERS);
+  const ai = payload.ai && typeof payload.ai === 'object' && typeof payload.ai.label === 'string'
+    ? { label: payload.ai.label.replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 60), suspects: statusMap(payload.ai.suspects, AI_STATUSES) }
+    : null;
+  const ra = Number(payload.spot?.raDeg), dec = Number(payload.spot?.decDeg), radius = Number(payload.spot?.radiusArcsec);
+  const spot = Number.isFinite(ra) && ra >= 0 && ra < 360 && Number.isFinite(dec) && Math.abs(dec) <= 90
+    ? { raDeg: Number(ra.toFixed(5)), decDeg: Number(dec.toFixed(5)), ...(Number.isFinite(radius) && radius > 0 && radius <= 3600 ? { radiusArcsec: Math.round(radius) } : {}) }
+    : null;
+  return { caseId: payload.caseId, verdict: payload.verdict, voter: String(payload.voter).toLowerCase(), answers, ai, spot, ...(spot ? { raDeg: spot.raDeg, decDeg: spot.decDeg } : {}) };
+}
 
 /** A PlanetX vote holds a case id, a verdict and an anonymous browser id; nothing else is kept. */
 export function cleanVote(payload) {
@@ -70,6 +100,18 @@ export function createCasesHandler({ env = process.env, fetchImpl = (...args) =>
           res.end(JSON.stringify({ tallies }));
           return;
         }
+        if (kind === 'finding') {
+          const caseId = params.get('caseId');
+          if (!CASE_ID.test(String(caseId))) { fail(400, 'Findings are read per case: use ?kind=finding&caseId=p9-….', 'BAD_REQUEST'); return; }
+          const response = await fetchImpl(`${base}?kind=eq.finding&payload->>caseId=eq.${encodeURIComponent(caseId)}&select=payload,created_at&order=created_at.desc&limit=${FINDINGS_LIMIT}`, { headers, signal: AbortSignal.timeout(5000) });
+          if (!response.ok) { fail(502, 'Could not read case findings.', 'STORE_ERROR'); return; }
+          // The voter id stays private; only what was found is shared.
+          const findings = (await response.json()).map(({ payload = {}, created_at: createdAt }) => ({
+            verdict: payload.verdict, answers: payload.answers || {}, ai: payload.ai || null, spot: payload.spot || null, createdAt
+          }));
+          res.end(JSON.stringify({ findings }));
+          return;
+        }
         const response = await fetchImpl(`${base}?kind=eq.${kind}&select=id,kind,payload,ra_deg,dec_deg,status,created_at&order=created_at.desc&limit=30`, { headers, signal: AbortSignal.timeout(5000) });
         if (!response.ok) { fail(502, 'Could not read saved records.', 'STORE_ERROR'); return; }
         res.end(JSON.stringify({ records: await response.json() }));
@@ -88,8 +130,8 @@ export function createCasesHandler({ env = process.env, fetchImpl = (...args) =>
         }
       } catch { fail(400, 'Send {kind, payload} as JSON (at most 16 KB).', 'BAD_REQUEST'); return; }
       if (!KINDS.includes(body?.kind) || !body.payload || typeof body.payload !== 'object' || Array.isArray(body.payload)) { fail(400, 'Send {kind, payload}.', 'BAD_REQUEST'); return; }
-      const payload = body.kind === 'vote' ? cleanVote(body.payload) : cleanPayload(body.payload);
-      if (!payload) { fail(400, 'A vote needs {caseId, verdict: "something" | "nothing", voter}.', 'BAD_REQUEST'); return; }
+      const payload = body.kind === 'vote' ? cleanVote(body.payload) : body.kind === 'finding' ? cleanFinding(body.payload) : cleanPayload(body.payload);
+      if (!payload) { fail(400, `A ${body.kind} needs {caseId, verdict: "something" | "nothing", voter}.`, 'BAD_REQUEST'); return; }
       const ra = Number(payload.raDeg), dec = Number(payload.decDeg);
       const row = { kind: body.kind, payload, ra_deg: Number.isFinite(ra) ? ra : null, dec_deg: Number.isFinite(dec) && Math.abs(dec) <= 90 ? dec : null };
       const response = await fetchImpl(base, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify(row), signal: AbortSignal.timeout(5000) });

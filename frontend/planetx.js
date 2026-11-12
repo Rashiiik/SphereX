@@ -1,5 +1,5 @@
 import { mountStarfield } from './starfield.js';
-import { intensity, findSuspicionPatches, communityScore } from './lib/planetx-suspects.js';
+import { intensity, publicCases, loadPromotedIds, communityScore, candidateId } from './lib/planetx-suspects.js';
 import { loadTallies } from './lib/planetx-votes.js';
 
 const canvas = document.querySelector('#planetx-map');
@@ -7,6 +7,7 @@ const context = canvas.getContext('2d');
 const tooltip = document.querySelector('#map-tooltip');
 const caseList = document.querySelector('#case-list');
 const communityStatus = document.querySelector('#community-status');
+const jumpButton = document.querySelector('#jump-to-coordinate');
 mountStarfield(document.querySelector('#starfield'), { labels: false, avoid: ['.site-header', '.px-intro', '.px-map-card'] });
 let model;
 let maxShare = 0;
@@ -22,6 +23,10 @@ const pct = value => `${(Number(value) * 100).toFixed(2)}%`;
 const signedDec = (dec, digits = 1) => `${dec < 0 ? '−' : '+'}${format(Math.abs(dec), digits)}°`;
 const layer = () => document.querySelector('input[name="px-layer"]:checked')?.value || 'model';
 const caseUrl = patch => `/planetx-case.html?id=${encodeURIComponent(patch.id)}`;
+// The SPHEREx viewer at a tile, carrying its case (a public patch or the tile's own candidate id).
+const viewerUrl = (cell, id) => `/viewer.html?ra=${cell.raDeg}&dec=${cell.decDeg}&px=${encodeURIComponent(id)}`;
+/** The case a tile is voted under: its public patch, or the tile itself. */
+const caseIdOf = cell => patchOf.get(cell)?.id || candidateId(cell);
 
 function colour(value) {
   const stops = [[9, 18, 31], [18, 58, 78], [31, 120, 133], [137, 188, 135], [251, 208, 124]];
@@ -105,7 +110,14 @@ function draw() {
         const { brightness } = communityScore(tallies[patch.id]);
         shown = Math.min(1, level * brightness);
         alpha = Math.min(1, (0.3 + 0.7 * level) * brightness);
-      } else { shown = level * 0.5; alpha = 0.12 + 0.25 * level; }
+      } else {
+        // Any other tile people voted on brightens or dims on its own, so a tile
+        // many people back stands out as a candidate for a public case file.
+        const tally = tallies[candidateId(cell)];
+        const { brightness, votes } = communityScore(tally);
+        shown = votes ? Math.min(1, Math.max(level, 0.35) * brightness) : level * 0.5;
+        alpha = votes ? Math.min(1, (0.45 + 0.55 * level) * brightness) : 0.12 + 0.25 * level;
+      }
     }
     context.fillStyle = colour(shown);
     context.globalAlpha = alpha;
@@ -143,32 +155,22 @@ function draw() {
 
 function tooltipHtml(cell) {
   const patch = patchOf.get(cell);
-  const head = `<strong>RA ${format(cell.raDeg)}° · Dec ${signedDec(cell.decDeg)}</strong><br>${pct(cell.share)} model share`;
-  if (!patch) return head;
-  const score = communityScore(tallies[patch.id]);
-  return `${head}<br>Suspicion case #${patch.number} · ${score.votes ? `${score.something} something / ${score.nothing} nothing` : 'no votes yet'}`;
+  const head = `<strong>RA ${format(cell.raDeg)}° · Dec ${signedDec(cell.decDeg)}</strong><br>${pct(cell.share)} model share · ${Math.round(cell.medianDistanceAu).toLocaleString()} AU · V ${format(cell.medianVMag, 1)}`;
+  const score = communityScore(tallies[caseIdOf(cell)]);
+  const votes = score.votes ? `${score.something} something / ${score.nothing} nothing` : 'no votes yet';
+  return patch ? `${head}<br>Suspicion case #${patch.number} · ${votes}` : `${head}<br>Candidate tile · ${votes}`;
 }
 
 function selectCell(cell) {
   selectedCell = cell;
   draw();
   const patch = patchOf.get(cell);
-  document.querySelector('#cell-title').textContent = patch ? `Suspicion case #${patch.number} · RA ${format(cell.raDeg)}° · Dec ${signedDec(cell.decDeg)}` : `RA ${format(cell.raDeg)}° · Dec ${signedDec(cell.decDeg)}`;
-  document.querySelector('#cell-copy').textContent = patch
-    ? `This tile belongs to a patch of ${patch.cells.length} tiles holding ${pct(patch.totalShare)} of the model. Its case file collects what people find there.`
-    : 'The cell centre in the modelled reference sky.';
-  document.querySelector('#cell-ra').textContent = `${format(cell.raDeg, 2)}°`;
-  document.querySelector('#cell-dec').textContent = signedDec(cell.decDeg, 2);
-  document.querySelector('#cell-share').textContent = pct(cell.share);
-  document.querySelector('#cell-distance').textContent = `${Math.round(cell.medianDistanceAu).toLocaleString()} AU`;
-  document.querySelector('#cell-magnitude').textContent = `V ${format(cell.medianVMag, 1)}`;
-  document.querySelector('#open-spherex').href = `/?ra=${cell.raDeg}&dec=${cell.decDeg}`;
-  const openCase = document.querySelector('#open-case');
-  openCase.hidden = !patch;
-  if (patch) {
-    openCase.href = caseUrl(patch);
-    openCase.firstChild.textContent = `Open case file #${patch.number} `;
-  }
+  jumpButton.href = viewerUrl(cell, caseIdOf(cell));
+  jumpButton.removeAttribute('aria-disabled');
+  jumpButton.firstChild.textContent = patch ? `Jump to case #${patch.number} ` : 'Jump to coordinate ';
+  jumpButton.title = patch
+    ? `Open case #${patch.number} at RA ${format(cell.raDeg)}°, Dec ${signedDec(cell.decDeg)} in the SPHEREx viewer`
+    : `Open this candidate tile (RA ${format(cell.raDeg)}°, Dec ${signedDec(cell.decDeg)}) in the SPHEREx viewer to inspect and file it`;
   window.dispatchEvent(new CustomEvent('sky:planetx-region-selected', { detail: { raDeg: cell.raDeg, decDeg: cell.decDeg } }));
   tooltip.hidden = false;
   tooltip.innerHTML = tooltipHtml(cell);
@@ -260,7 +262,7 @@ try {
   if (!response.ok) throw new Error('Model data could not be loaded.');
   model = await response.json();
   maxShare = Math.max(...model.cells.map(cell => cell.share));
-  patches = findSuspicionPatches(model);
+  patches = publicCases(model, await loadPromotedIds());
   patchOf = new Map(patches.flatMap(patch => patch.cells.map(cell => [cell, patch])));
   document.querySelector('#model-epoch').textContent = model.epoch;
   showCaseList();
@@ -269,7 +271,7 @@ try {
   draw();
   void refreshVotes();
 } catch {
-  document.querySelector('#cell-title').textContent = 'Map unavailable';
-  document.querySelector('#cell-copy').textContent = 'PlanetX model data could not be loaded. Please refresh and try again.';
+  communityStatus.hidden = false;
+  communityStatus.textContent = 'Map unavailable: PlanetX model data could not be loaded. Please refresh and try again.';
   caseList.innerHTML = '<li>Model data unavailable.</li>';
 }

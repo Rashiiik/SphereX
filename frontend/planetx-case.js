@@ -1,5 +1,5 @@
 import { mountStarfield } from './starfield.js';
-import { intensity, findSuspicionPatches, communityScore } from './lib/planetx-suspects.js';
+import { intensity, publicCases, loadPromotedIds, communityScore } from './lib/planetx-suspects.js';
 import { loadTallies, castVote, myVote } from './lib/planetx-votes.js';
 
 const $ = id => document.getElementById(id);
@@ -111,7 +111,7 @@ function render() {
   $('case-distance').textContent = `${rangeText(patch.distanceAu)} AU`;
   $('case-mag').textContent = `V ${rangeText(patch.vMag, '', 1)}`;
   $('case-mag-copy').textContent = rangeText(patch.vMag, '', 1);
-  $('case-spherex').href = `/?ra=${patch.centroid.raDeg}&dec=${patch.centroid.decDeg}`;
+  $('case-spherex').href = `/viewer.html?ra=${patch.centroid.raDeg}&dec=${patch.centroid.decDeg}&px=${encodeURIComponent(patch.id)}`;
   $('case-body').hidden = false;
   for (const button of document.querySelectorAll('.px-vote-button')) button.addEventListener('click', () => void vote(button.dataset.verdict));
   new ResizeObserver(drawPatch).observe($('case-map'));
@@ -131,7 +131,7 @@ try {
   if (!response.ok) throw new Error('model');
   model = await response.json();
   maxShare = Math.max(...model.cells.map(cell => cell.share));
-  const patches = findSuspicionPatches(model);
+  const patches = publicCases(model, await loadPromotedIds());
   patchCount = patches.length;
   patch = patches.find(item => item.id === new URLSearchParams(location.search).get('id'));
   if (!patch) missing('No current suspicion patch matches this link.');

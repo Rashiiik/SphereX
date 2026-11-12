@@ -51,6 +51,49 @@ export async function loadTallies() {
   return { tallies: localTallies(), shared: false };
 }
 
+const FINDINGS_KEY = 'planetx-findings';
+function readFindings() {
+  try { return JSON.parse(storage()?.getItem(FINDINGS_KEY) || '{}') || {}; } catch { return {}; }
+}
+
+/**
+ * Case-file submissions for one case, newest first: {findings, shared}.
+ * Without the shared store only this browser's own submissions are known.
+ */
+export async function loadFindings(caseId) {
+  try {
+    const response = await fetch(`/api/cases?kind=finding&caseId=${encodeURIComponent(caseId)}`, { cache: 'no-store' });
+    if (response.ok) {
+      const { findings } = await response.json();
+      return { findings: Array.isArray(findings) ? findings : [], shared: true };
+    }
+  } catch { /* offline or no API: fall back below */ }
+  return { findings: readFindings()[caseId] || [], shared: false };
+}
+
+/**
+ * File a case: the answers per suspect, the verdict, the AI's read if the
+ * person looked, and the spot. Also counts as this browser's vote on the case.
+ * `place` is {id, centroid: {raDeg, decDeg}} as for castVote.
+ */
+export async function submitFinding(place, { verdict, answers = {}, ai = null, spot = null }) {
+  const entry = { verdict, answers, ai, spot, createdAt: new Date().toISOString() };
+  const all = readFindings();
+  all[place.id] = [entry, ...(all[place.id] || [])].slice(0, 20);
+  try { storage()?.setItem(FINDINGS_KEY, JSON.stringify(all)); } catch { /* storage blocked: still sent to the server */ }
+  let saved = false;
+  try {
+    const response = await fetch('/api/cases', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind: 'finding', payload: { caseId: place.id, voter: voterId(), ...entry } })
+    });
+    saved = response.ok;
+  } catch { /* kept locally */ }
+  const vote = await castVote(place, verdict);
+  return { ...vote, saved: saved && vote.saved };
+}
+
 /** Record this browser's verdict and return the refreshed totals. */
 export async function castVote(patch, verdict) {
   const votes = readVotes();
