@@ -32,15 +32,19 @@
           <track kind="captions" src="media/planetx-intro.vtt" srclang="en" label="English" default>
           <a href="media/planetx-intro.mp4">Download the PlanetX introduction</a>
         </video>
-        <details class="px-video-sources">
-          <summary>Transcript and NASA sources</summary>
-          <p>The Kuiper Belt beyond Neptune is home to icy worlds like Arrokoth. Some of its most distant objects have orbits that point in similar directions. In 2016, astronomers proposed that gravity from a hypothetical Planet Nine could explain that alignment. On our platform, brighter tiles show where the model gives higher odds. Open a case file and vote on whether it merits follow-up. Then explore the evidence for and against the Planet Nine hypothesis.</p>
+        <div class="px-video-source">
+          <span>Source</span>
+          <button type="button" popovertarget="planetx-video-sources" aria-label="Video sources"><span aria-hidden="true">i</span></button>
+        </div>
+        <div id="planetx-video-sources" class="px-video-sources" popover>
           <ul>
             <li><a href="https://science.nasa.gov/solar-system/planet-x/">Hypothetical Planet X · NASA Science</a></li>
-            <li><a href="https://science.nasa.gov/resource/neptune-full-disk-view/">Voyager 2 image of Neptune · NASA/JPL</a></li>
+            <li><a href="https://science.nasa.gov/wp-content/uploads/2023/04/BURATTI_July_SC_PlutoTAGGED.pdf#page=11">Kuiper Belt diagram · NASA New Horizons science briefing</a></li>
             <li><a href="https://science.nasa.gov/resource/kuiper-belt-object-arrokoth-2014-mu69/">New Horizons image of Arrokoth · NASA/JHUAPL/SwRI</a></li>
+            <li><a href="https://science.nasa.gov/universe/exoplanets/planet-nine/">Orbital alignment diagram · Caltech/R. Hurt (IPAC), via NASA Science</a></li>
+            <li><a href="https://science.nasa.gov/photojournal/sedna-discovery-image/">Sedna discovery exposures · NASA/Caltech</a></li>
           </ul>
-        </details>
+        </div>
       </div>
     </section>
 
