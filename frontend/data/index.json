@@ -7,8 +7,8 @@
     "timeZone": "UTC",
     "description": "Daily, around 10:27 AM Asia/Dhaka (04:27 UTC)"
   },
-  "lastAttemptAt": "2026-11-12T20:00:53.529Z",
-  "lastSuccessfulCheckAt": "2026-11-12T20:11:37.645Z",
+  "lastAttemptAt": "2026-11-13T12:29:05.937Z",
+  "lastSuccessfulCheckAt": "2026-11-13T12:32:21.798Z",
   "lastChangedAt": "2026-11-12T20:11:37.645Z",
   "collections": [
     "spherex_dr1",
@@ -18,10 +18,10 @@
   ],
   "totalObservations": 3914,
   "changes": {
-    "added": 35,
-    "revised": 3879,
-    "removed": 6,
-    "unchanged": 0
+    "added": 0,
+    "revised": 0,
+    "removed": 0,
+    "unchanged": 3914
   },
   "targets": [
     {
@@ -33,12 +33,12 @@
       "hash": "10622ed9cd9c08625b974c25337c93d06eec1da831de845cef0c2ca6e44f0fa6",
       "count": 363,
       "productCount": 363,
-      "checkedAt": "2026-11-12T20:07:02.176Z",
+      "checkedAt": "2026-11-13T12:30:03.069Z",
       "changes": {
         "added": 0,
-        "revised": 363,
-        "removed": 1,
-        "unchanged": 0
+        "revised": 0,
+        "removed": 0,
+        "unchanged": 363
       }
     },
     {
@@ -50,12 +50,12 @@
       "hash": "0970f2e0edb517c69527a5169438602629f56f7f86957696e14c032bd669476e",
       "count": 465,
       "productCount": 465,
-      "checkedAt": "2026-11-12T20:08:14.526Z",
+      "checkedAt": "2026-11-13T12:30:30.108Z",
       "changes": {
-        "added": 18,
-        "revised": 447,
-        "removed": 2,
-        "unchanged": 0
+        "added": 0,
+        "revised": 0,
+        "removed": 0,
+        "unchanged": 465
       }
     },
     {
@@ -67,12 +67,12 @@
       "hash": "43c535b79a8fa262a1f0be1e81e02eb419eb199af9f60d3c997c4ee459997194",
       "count": 258,
       "productCount": 258,
-      "checkedAt": "2026-11-12T20:09:10.062Z",
+      "checkedAt": "2026-11-13T12:30:48.962Z",
       "changes": {
-        "added": 2,
-        "revised": 256,
+        "added": 0,
+        "revised": 0,
         "removed": 0,
-        "unchanged": 0
+        "unchanged": 258
       }
     },
     {
@@ -84,12 +84,12 @@
       "hash": "8f58fbf6d9341ad212dc444fe69ffaff63d3d2e8a6c3f84cb03a0b19e89b5c50",
       "count": 335,
       "productCount": 335,
-      "checkedAt": "2026-11-12T20:10:25.155Z",
+      "checkedAt": "2026-11-13T12:31:22.770Z",
       "changes": {
-        "added": 2,
-        "revised": 333,
+        "added": 0,
+        "revised": 0,
         "removed": 0,
-        "unchanged": 0
+        "unchanged": 335
       }
     },
     {
@@ -101,21 +101,21 @@
       "hash": "4b9f2b0885934413ba46c9eee7bcf7d129a069a3e4c0da1a8de77a991c735c04",
       "count": 2493,
       "productCount": 2493,
-      "checkedAt": "2026-11-12T20:11:37.645Z",
+      "checkedAt": "2026-11-13T12:32:21.798Z",
       "changes": {
-        "added": 13,
-        "revised": 2480,
-        "removed": 3,
-        "unchanged": 0
+        "added": 0,
+        "revised": 0,
+        "removed": 0,
+        "unchanged": 2493
       }
     }
   ],
   "previousSnapshots": [
-    "snapshots/barnard-e0d6b0e68092fe32dd6f312c9a1220ad33e519684a00a35ea8c43fc247db0c1a.json",
-    "snapshots/epsilon-8ba45b49b4f06ef758fab0ff538b6ea10d850df1878b1f5d7898758485fa49e3.json",
-    "snapshots/wise-90bb01669403cd82e9fd218efd0787f0aa4630bdc5ca987031cdae5b2aab60b5.json",
-    "snapshots/aurigae-f34bc871ca144805a728ac051fc42ce9dfc10e05ec3928319d42583db21e818c.json",
-    "snapshots/draconis-8085ceda0e4ea2de25c5859329581953808f60a65a74c40fa67b6dc0115bf4e9.json"
+    "snapshots/barnard-10622ed9cd9c08625b974c25337c93d06eec1da831de845cef0c2ca6e44f0fa6.json",
+    "snapshots/epsilon-0970f2e0edb517c69527a5169438602629f56f7f86957696e14c032bd669476e.json",
+    "snapshots/wise-43c535b79a8fa262a1f0be1e81e02eb419eb199af9f60d3c997c4ee459997194.json",
+    "snapshots/aurigae-8f58fbf6d9341ad212dc444fe69ffaff63d3d2e8a6c3f84cb03a0b19e89b5c50.json",
+    "snapshots/draconis-4b9f2b0885934413ba46c9eee7bcf7d129a069a3e4c0da1a8de77a991c735c04.json"
   ],
   "error": null
 }
