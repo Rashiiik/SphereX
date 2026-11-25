@@ -7,18 +7,18 @@
     "timeZone": "UTC",
     "description": "Daily, around 10:27 AM Asia/Dhaka (04:27 UTC)"
   },
-  "lastAttemptAt": "2026-11-24T15:06:19.471Z",
-  "lastSuccessfulCheckAt": "2026-11-24T15:07:02.611Z",
-  "lastChangedAt": "2026-11-20T13:25:16.884Z",
+  "lastAttemptAt": "2026-11-25T14:46:40.708Z",
+  "lastSuccessfulCheckAt": "2026-11-25T14:47:27.558Z",
+  "lastChangedAt": "2026-11-25T14:47:27.558Z",
   "collections": [
     "spherex_dr1",
     "spherex_dr1_deep",
     "spherex_qr3",
     "spherex_qr3_deep"
   ],
-  "totalObservations": 3956,
+  "totalObservations": 3998,
   "changes": {
-    "added": 0,
+    "added": 42,
     "revised": 0,
     "removed": 0,
     "unchanged": 3956
@@ -33,7 +33,7 @@
       "hash": "10622ed9cd9c08625b974c25337c93d06eec1da831de845cef0c2ca6e44f0fa6",
       "count": 363,
       "productCount": 363,
-      "checkedAt": "2026-11-24T15:06:29.682Z",
+      "checkedAt": "2026-11-25T14:46:55.173Z",
       "changes": {
         "added": 0,
         "revised": 0,
@@ -46,13 +46,13 @@
       "name": "Epsilon Indi B",
       "raDeg": 331.0441,
       "decDeg": -56.7828,
-      "snapshot": "snapshots/epsilon-2ae6bec65ee6342de7a57b253f2c4336df1f9f58abbda1ab56be4d62b345ee70.json",
-      "hash": "2ae6bec65ee6342de7a57b253f2c4336df1f9f58abbda1ab56be4d62b345ee70",
-      "count": 501,
-      "productCount": 501,
-      "checkedAt": "2026-11-24T15:06:37.920Z",
+      "snapshot": "snapshots/epsilon-5d337b1c27bc7930180180af86aee48a1d9b4860928c2efe5f82da9006e4c06f.json",
+      "hash": "5d337b1c27bc7930180180af86aee48a1d9b4860928c2efe5f82da9006e4c06f",
+      "count": 507,
+      "productCount": 507,
+      "checkedAt": "2026-11-25T14:47:00.288Z",
       "changes": {
-        "added": 0,
+        "added": 6,
         "revised": 0,
         "removed": 0,
         "unchanged": 501
@@ -67,7 +67,7 @@
       "hash": "43c535b79a8fa262a1f0be1e81e02eb419eb199af9f60d3c997c4ee459997194",
       "count": 258,
       "productCount": 258,
-      "checkedAt": "2026-11-24T15:06:45.119Z",
+      "checkedAt": "2026-11-25T14:47:06.573Z",
       "changes": {
         "added": 0,
         "revised": 0,
@@ -84,7 +84,7 @@
       "hash": "8f58fbf6d9341ad212dc444fe69ffaff63d3d2e8a6c3f84cb03a0b19e89b5c50",
       "count": 335,
       "productCount": 335,
-      "checkedAt": "2026-11-24T15:06:52.514Z",
+      "checkedAt": "2026-11-25T14:47:10.014Z",
       "changes": {
         "added": 0,
         "revised": 0,
@@ -97,13 +97,13 @@
       "name": "R Draconis",
       "raDeg": 248.1676,
       "decDeg": 66.755,
-      "snapshot": "snapshots/draconis-42406390efbc83cf6924e6c11d82e0e84cf626b3bc8a1aa313452b701eec7590.json",
-      "hash": "42406390efbc83cf6924e6c11d82e0e84cf626b3bc8a1aa313452b701eec7590",
-      "count": 2499,
-      "productCount": 2499,
-      "checkedAt": "2026-11-24T15:07:02.611Z",
+      "snapshot": "snapshots/draconis-da3d436c712af77761d290cfb882526aed3d7396e7b8ca2c40eb39eb126c6abd.json",
+      "hash": "da3d436c712af77761d290cfb882526aed3d7396e7b8ca2c40eb39eb126c6abd",
+      "count": 2535,
+      "productCount": 2535,
+      "checkedAt": "2026-11-25T14:47:27.558Z",
       "changes": {
-        "added": 0,
+        "added": 36,
         "revised": 0,
         "removed": 0,
         "unchanged": 2499
