@@ -7,18 +7,18 @@
     "timeZone": "UTC",
     "description": "Daily, around 10:27 AM Asia/Dhaka (04:27 UTC)"
   },
-  "lastAttemptAt": "2026-12-01T22:57:13.297Z",
-  "lastSuccessfulCheckAt": "2026-12-01T22:57:47.035Z",
-  "lastChangedAt": "2026-11-25T14:47:27.558Z",
+  "lastAttemptAt": "2026-12-03T04:07:00.657Z",
+  "lastSuccessfulCheckAt": "2026-12-03T04:08:00.555Z",
+  "lastChangedAt": "2026-12-03T04:08:00.555Z",
   "collections": [
     "spherex_dr1",
     "spherex_dr1_deep",
     "spherex_qr3",
     "spherex_qr3_deep"
   ],
-  "totalObservations": 3998,
+  "totalObservations": 4046,
   "changes": {
-    "added": 0,
+    "added": 48,
     "revised": 0,
     "removed": 0,
     "unchanged": 3998
@@ -33,7 +33,7 @@
       "hash": "10622ed9cd9c08625b974c25337c93d06eec1da831de845cef0c2ca6e44f0fa6",
       "count": 363,
       "productCount": 363,
-      "checkedAt": "2026-12-01T22:57:20.424Z",
+      "checkedAt": "2026-12-03T04:07:15.145Z",
       "changes": {
         "added": 0,
         "revised": 0,
@@ -50,7 +50,7 @@
       "hash": "5d337b1c27bc7930180180af86aee48a1d9b4860928c2efe5f82da9006e4c06f",
       "count": 507,
       "productCount": 507,
-      "checkedAt": "2026-12-01T22:57:25.209Z",
+      "checkedAt": "2026-12-03T04:07:21.431Z",
       "changes": {
         "added": 0,
         "revised": 0,
@@ -67,7 +67,7 @@
       "hash": "43c535b79a8fa262a1f0be1e81e02eb419eb199af9f60d3c997c4ee459997194",
       "count": 258,
       "productCount": 258,
-      "checkedAt": "2026-12-01T22:57:30.020Z",
+      "checkedAt": "2026-12-03T04:07:27.609Z",
       "changes": {
         "added": 0,
         "revised": 0,
@@ -84,7 +84,7 @@
       "hash": "8f58fbf6d9341ad212dc444fe69ffaff63d3d2e8a6c3f84cb03a0b19e89b5c50",
       "count": 335,
       "productCount": 335,
-      "checkedAt": "2026-12-01T22:57:35.235Z",
+      "checkedAt": "2026-12-03T04:07:39.896Z",
       "changes": {
         "added": 0,
         "revised": 0,
@@ -97,13 +97,13 @@
       "name": "R Draconis",
       "raDeg": 248.1676,
       "decDeg": 66.755,
-      "snapshot": "snapshots/draconis-da3d436c712af77761d290cfb882526aed3d7396e7b8ca2c40eb39eb126c6abd.json",
-      "hash": "da3d436c712af77761d290cfb882526aed3d7396e7b8ca2c40eb39eb126c6abd",
-      "count": 2535,
-      "productCount": 2535,
-      "checkedAt": "2026-12-01T22:57:47.035Z",
+      "snapshot": "snapshots/draconis-abc613036fb3e6095ee6baf037b95deda835634482883ea060420bb49a0f584d.json",
+      "hash": "abc613036fb3e6095ee6baf037b95deda835634482883ea060420bb49a0f584d",
+      "count": 2583,
+      "productCount": 2583,
+      "checkedAt": "2026-12-03T04:08:00.554Z",
       "changes": {
-        "added": 0,
+        "added": 48,
         "revised": 0,
         "removed": 0,
         "unchanged": 2535
